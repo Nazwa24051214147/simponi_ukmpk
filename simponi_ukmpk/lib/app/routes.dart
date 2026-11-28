@@ -45,9 +45,31 @@ class AppRoutes {
         profil: (context) => const ProfilScreen(),
         divisi: (context) => const DivisiScreen(),
         programKerja: (context) => const ProgramKerjaScreen(),
-        kepanitiaan: (context) => const KepanitiaanScreen(),
+        kepanitiaan: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          if (args is int) {
+            return KepanitiaanScreen(initialProgramId: args);
+          } else if (args is Map<String, dynamic>) {
+            return KepanitiaanScreen(
+              initialProgramId: args['programId'] as int?,
+              initialProgramName: args['programName'] as String?,
+            );
+          }
+          return const KepanitiaanScreen();
+        },
         kegiatan: (context) => const KegiatanScreen(),
-        jadwal: (context) => const JadwalScreen(),
+        jadwal: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          if (args is int) {
+            return JadwalScreen(initialProgramId: args);
+          } else if (args is Map<String, dynamic>) {
+            return JadwalScreen(
+              initialProgramId: args['programId'] as int?,
+              initialProgramName: args['programName'] as String?,
+            );
+          }
+          return const JadwalScreen();
+        },
         materi: (context) => const MateriScreen(),
         presensi: (context) => const PresensiScreen(),
         adminAccounts: (context) => const AccountListScreen(),

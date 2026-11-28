@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProgramRequest;
 use App\Http\Requests\UpdateProgramRequest;
 use App\Models\Program;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProgramController extends Controller
@@ -37,6 +39,21 @@ class ProgramController extends Controller
         ];
     }
 
+    // Helper untuk scope peserta terdaftar aktif (tidak dibatalkan / ditolak / withdrawn)
+    private function activeMembersCountScope()
+    {
+        return function ($query) {
+            $query->whereNull('program_members.withdrawn_at')
+                  ->whereNotIn('program_members.status', [
+                      'Ditolak',
+                      'Dibatalkan',
+                      'Rejected',
+                      'Cancelled',
+                      'Withdrawn',
+                  ]);
+        };
+    }
+
     // ----------------------------------------------------------------
     // GET /api/programs
     // Menampilkan daftar program kerja dengan filter divisi dan status
@@ -47,7 +64,10 @@ class ProgramController extends Controller
         $query = Program::with([
             'division',
             'pic.user',
-        ])->withCount(['members', 'schedules']);
+        ])->withCount([
+            'members' => $this->activeMembersCountScope(),
+            'schedules',
+        ]);
 
         // Filter pencarian berdasarkan nama, deskripsi, atau lokasi
         if ($request->filled('search')) {
@@ -90,11 +110,24 @@ class ProgramController extends Controller
         $program->load([
             'division',
             'pic.user',
-            'members.user',
+            'members' => function ($q) {
+                $q->whereNull('program_members.withdrawn_at')
+                  ->whereNotIn('program_members.status', [
+                      'Ditolak',
+                      'Dibatalkan',
+                      'Rejected',
+                      'Cancelled',
+                      'Withdrawn',
+                  ])
+                  ->with(['user', 'division']);
+            },
             'schedules',
             'materials',
             'documents',
-        ])->loadCount(['members', 'schedules']);
+        ])->loadCount([
+            'members' => $this->activeMembersCountScope(),
+            'schedules',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -129,7 +162,10 @@ class ProgramController extends Controller
         }
 
         $program = Program::create($data);
-        $program->load(['division', 'pic.user'])->loadCount(['members', 'schedules']);
+        $program->load(['division', 'pic.user'])->loadCount([
+            'members' => $this->activeMembersCountScope(),
+            'schedules',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -168,7 +204,10 @@ class ProgramController extends Controller
         }
 
         $program->update($request->validated());
-        $program->load(['division', 'pic.user'])->loadCount(['members', 'schedules']);
+        $program->load(['division', 'pic.user'])->loadCount([
+            'members' => $this->activeMembersCountScope(),
+            'schedules',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -253,6 +292,254 @@ class ProgramController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Program kerja berhasil dihapus.',
+        ]);
+    }
+
+    // ----------------------------------------------------------------
+    // POST /api/programs/{program}/register
+    // Mendaftar sebagai peserta program kerja
+    // Akses: Semua role terautentikasi yang memiliki profil anggota aktif
+    // ----------------------------------------------------------------
+    public function register(Request $request, Program $program)
+    {
+        $user = $request->user()->load('member');
+        if (!$user->member) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil anggota tidak ditemukan untuk akun ini.',
+            ], 422);
+        }
+
+        $memberId = $user->member->id;
+
+        // 1. Validasi status program kerja
+        if (in_array($program->status, ['Completed', 'Cancelled'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pendaftaran ditutup karena program kerja sudah selesai atau dibatalkan.',
+            ], 422);
+        }
+
+        // 2. Validasi tipe pendaftaran
+        if ($program->registration_type === 'Closed') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pendaftaran untuk program kerja ini sedang ditutup.',
+            ], 422);
+        }
+
+        $now = Carbon::now();
+
+        // 3. Validasi periode pendaftaran
+        if ($program->registration_start && $now->lt(Carbon::parse($program->registration_start))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Periode pendaftaran program kerja ini belum dibuka.',
+            ], 422);
+        }
+
+        if ($program->registration_end && $now->gt(Carbon::parse($program->registration_end))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Periode pendaftaran program kerja ini telah berakhir.',
+            ], 422);
+        }
+
+        // 4. Cegah pendaftaran ganda & periksa kuota di dalam transaksi
+        return DB::transaction(function () use ($program, $memberId) {
+            // Cek data pendaftaran yang sudah ada
+            $existing = DB::table('program_members')
+                ->where('program_id', $program->id)
+                ->where('member_id', $memberId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                // Jika sudah terdaftar dan aktif (tidak withdrawn atau ditolak)
+                if ($existing->withdrawn_at === null && !in_array($existing->status, ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Anda sudah terdaftar pada program kerja ini.',
+                    ], 422);
+                }
+            }
+
+            // 5. Validasi kuota jika ditentukan
+            if ($program->quota !== null && $program->quota > 0) {
+                $currentCount = DB::table('program_members')
+                    ->where('program_id', $program->id)
+                    ->whereNull('withdrawn_at')
+                    ->whereNotIn('status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                    ->where('member_id', '!=', $memberId)
+                    ->count();
+
+                if ($currentCount >= $program->quota) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Kuota pendaftaran untuk program kerja ini sudah penuh.',
+                    ], 422);
+                }
+            }
+
+            if ($existing) {
+                // Re-aktifkan pendaftaran
+                DB::table('program_members')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'status'            => 'Accepted',
+                        'registration_type' => $program->registration_type ?: 'Internal',
+                        'registered_at'     => Carbon::now(),
+                        'withdrawn_at'      => null,
+                        'withdrawal_reason' => null,
+                        'updated_at'        => Carbon::now(),
+                    ]);
+            } else {
+                DB::table('program_members')->insert([
+                    'program_id'        => $program->id,
+                    'member_id'         => $memberId,
+                    'status'            => 'Accepted',
+                    'registration_type' => $program->registration_type ?: 'Internal',
+                    'registered_at'     => Carbon::now(),
+                    'created_at'        => Carbon::now(),
+                    'updated_at'        => Carbon::now(),
+                ]);
+            }
+
+            $program->load([
+                'division',
+                'pic.user',
+                'members' => function ($q) {
+                    $q->whereNull('program_members.withdrawn_at')
+                      ->whereNotIn('program_members.status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                      ->with(['user', 'division']);
+                },
+            ])->loadCount([
+                'members' => $this->activeMembersCountScope(),
+                'schedules',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Berhasil mendaftar pada program kerja ini.',
+                'data'    => $program,
+            ]);
+        });
+    }
+
+    // ----------------------------------------------------------------
+    // POST /api/programs/{program}/cancel-registration
+    // Membatalkan pendaftaran diri dari program kerja
+    // Akses: Anggota yang sudah terdaftar
+    // ----------------------------------------------------------------
+    public function cancelRegistration(Request $request, Program $program)
+    {
+        $user = $request->user()->load('member');
+        if (!$user->member) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil anggota tidak ditemukan untuk akun ini.',
+            ], 422);
+        }
+
+        $memberId = $user->member->id;
+
+        // Cek pendaftaran aktif
+        $existing = DB::table('program_members')
+            ->where('program_id', $program->id)
+            ->where('member_id', $memberId)
+            ->whereNull('withdrawn_at')
+            ->whereNotIn('status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+            ->first();
+
+        if (!$existing) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki pendaftaran aktif pada program kerja ini.',
+            ], 422);
+        }
+
+        // Pembatalan tidak diizinkan jika program kerja sudah selesai
+        if (in_array($program->status, ['Completed', 'Cancelled'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pendaftaran tidak dapat dibatalkan karena program kerja sudah selesai atau dibatalkan.',
+            ], 422);
+        }
+
+        $reason = $request->input('reason', 'Dibatalkan oleh pengguna.');
+
+        DB::table('program_members')
+            ->where('id', $existing->id)
+            ->update([
+                'status'            => 'Withdrawn',
+                'withdrawn_at'      => Carbon::now(),
+                'withdrawal_reason' => $reason,
+                'updated_at'        => Carbon::now(),
+            ]);
+
+        $program->load([
+            'division',
+            'pic.user',
+            'members' => function ($q) {
+                $q->whereNull('program_members.withdrawn_at')
+                  ->whereNotIn('program_members.status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                  ->with(['user', 'division']);
+            },
+        ])->loadCount([
+            'members' => $this->activeMembersCountScope(),
+            'schedules',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pendaftaran berhasil dibatalkan.',
+            'data'    => $program,
+        ]);
+    }
+
+    // ----------------------------------------------------------------
+    // GET /api/programs/{program}/participants
+    // Menampilkan daftar seluruh pendaftar program kerja
+    // Akses: Admin (semua divisi) dan Pengurus (divisi sendiri)
+    // ----------------------------------------------------------------
+    public function participants(Request $request, Program $program)
+    {
+        $user = $request->user()->load(['roles', 'member']);
+        $denial = $this->checkPermission($user, $program->division_id);
+        if ($denial) {
+            return response()->json([
+                'success' => false,
+                'message' => $denial['message'],
+            ], $denial['code']);
+        }
+
+        $participants = DB::table('program_members')
+            ->join('members', 'program_members.member_id', '=', 'members.id')
+            ->join('users', 'members.user_id', '=', 'users.id')
+            ->leftJoin('divisions', 'members.division_id', '=', 'divisions.id')
+            ->where('program_members.program_id', $program->id)
+            ->select([
+                'program_members.id as registration_id',
+                'program_members.program_id',
+                'program_members.member_id',
+                'program_members.status',
+                'program_members.registration_type',
+                'program_members.registered_at',
+                'program_members.withdrawn_at',
+                'program_members.withdrawal_reason',
+                'users.name as user_name',
+                'users.email as user_email',
+                'members.nim as member_nim',
+                'members.phone as member_phone',
+                'divisions.name as division_name',
+            ])
+            ->orderBy('program_members.registered_at', 'asc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar pendaftar program kerja berhasil diambil.',
+            'data'    => $participants,
         ]);
     }
 }

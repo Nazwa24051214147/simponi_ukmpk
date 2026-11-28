@@ -2,6 +2,129 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
+class ProgramParticipantModel {
+  final int registrationId;
+  final int programId;
+  final int memberId;
+  final String status;
+  final String registrationType;
+  final String? registeredAt;
+  final String? withdrawnAt;
+  final String? withdrawalReason;
+  final String userName;
+  final String? userEmail;
+  final String memberNim;
+  final String? memberPhone;
+  final String? divisionName;
+
+  const ProgramParticipantModel({
+    required this.registrationId,
+    required this.programId,
+    required this.memberId,
+    required this.status,
+    required this.registrationType,
+    this.registeredAt,
+    this.withdrawnAt,
+    this.withdrawalReason,
+    required this.userName,
+    this.userEmail,
+    required this.memberNim,
+    this.memberPhone,
+    this.divisionName,
+  });
+
+  bool get isActive =>
+      withdrawnAt == null &&
+      !['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn']
+          .contains(status);
+
+  factory ProgramParticipantModel.fromJson(Map<String, dynamic> json) {
+    final pivot = json['pivot'] as Map<String, dynamic>?;
+    final user = json['user'] as Map<String, dynamic>?;
+    final division = json['division'] as Map<String, dynamic>?;
+
+    final regId = json['registration_id'] is int
+        ? json['registration_id'] as int
+        : (pivot?['id'] is int
+            ? pivot!['id'] as int
+            : int.tryParse(json['registration_id']?.toString() ??
+                    pivot?['id']?.toString() ??
+                    '') ??
+                0);
+
+    final progId = json['program_id'] is int
+        ? json['program_id'] as int
+        : (pivot?['program_id'] is int
+            ? pivot!['program_id'] as int
+            : int.tryParse(json['program_id']?.toString() ??
+                    pivot?['program_id']?.toString() ??
+                    '') ??
+                0);
+
+    final memId = json['member_id'] is int
+        ? json['member_id'] as int
+        : (json['id'] is int
+            ? json['id'] as int
+            : (pivot?['member_id'] is int
+                ? pivot!['member_id'] as int
+                : int.tryParse(json['member_id']?.toString() ??
+                        json['id']?.toString() ??
+                        pivot?['member_id']?.toString() ??
+                        '') ??
+                    0));
+
+    final st = json['status']?.toString() ??
+        pivot?['status']?.toString() ??
+        'Accepted';
+
+    final regType = json['registration_type']?.toString() ??
+        pivot?['registration_type']?.toString() ??
+        'Internal';
+
+    final regAt = json['registered_at']?.toString() ??
+        pivot?['registered_at']?.toString();
+
+    final withAt = json['withdrawn_at']?.toString() ??
+        pivot?['withdrawn_at']?.toString();
+
+    final withReason = json['withdrawal_reason']?.toString() ??
+        pivot?['withdrawal_reason']?.toString();
+
+    final uName = json['user_name']?.toString() ??
+        user?['name']?.toString() ??
+        json['name']?.toString() ??
+        'Anggota';
+
+    final uEmail = json['user_email']?.toString() ?? user?['email']?.toString();
+
+    final mNim = json['member_nim']?.toString() ??
+        json['nim']?.toString() ??
+        '-';
+
+    final mPhone = json['member_phone']?.toString() ??
+        json['phone']?.toString();
+
+    final divName = json['division_name']?.toString() ??
+        division?['name']?.toString();
+
+    return ProgramParticipantModel(
+      registrationId: regId,
+      programId: progId,
+      memberId: memId,
+      status: st,
+      registrationType: regType,
+      registeredAt: regAt,
+      withdrawnAt: withAt,
+      withdrawalReason: withReason,
+      userName: uName,
+      userEmail: uEmail,
+      memberNim: mNim,
+      memberPhone: mPhone,
+      divisionName: divName,
+    );
+  }
+}
+
 class ProgramModel {
   final int id;
   final int divisionId;
@@ -21,6 +144,7 @@ class ProgramModel {
   final String status;
   final int membersCount;
   final int schedulesCount;
+  final List<ProgramParticipantModel> participants;
 
   ProgramModel({
     required this.id,
@@ -41,6 +165,7 @@ class ProgramModel {
     this.status = 'Planned',
     this.membersCount = 0,
     this.schedulesCount = 0,
+    this.participants = const [],
   });
 
   String get statusLabel {
@@ -80,6 +205,12 @@ class ProgramModel {
     final pic = json['pic'] as Map<String, dynamic>?;
     final picUser = pic?['user'] as Map<String, dynamic>?;
 
+    final rawMembers = json['members'] as List<dynamic>? ?? [];
+    final participantsList = rawMembers
+        .whereType<Map<String, dynamic>>()
+        .map((m) => ProgramParticipantModel.fromJson(m))
+        .toList();
+
     return ProgramModel(
       id: json['id'] is int
           ? json['id'] as int
@@ -105,14 +236,15 @@ class ProgramModel {
       endDate: json['end_date']?.toString(),
       location: json['location']?.toString(),
       status: json['status']?.toString() ?? 'Planned',
-      membersCount: int.tryParse(
-            json['members_count']?.toString() ?? '0',
-          ) ??
-          0,
+      membersCount: json['members_count'] is int
+          ? json['members_count'] as int
+          : (int.tryParse(json['members_count']?.toString() ?? '') ??
+              participantsList.where((p) => p.isActive).length),
       schedulesCount: int.tryParse(
             json['schedules_count']?.toString() ?? '0',
           ) ??
           0,
+      participants: participantsList,
     );
   }
 

@@ -388,7 +388,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${p.membersCount} Panitia/Peserta',
+                          '${p.membersCount} Peserta',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,

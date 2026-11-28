@@ -29,9 +29,12 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
   final ProgramService _programService = ProgramService();
 
   ProgramModel? _program;
+  List<ProgramParticipantModel> _participants = [];
   bool _isLoading = true;
+  bool _isLoadingParticipants = false;
   String? _errorMessage;
   bool _isDeleting = false;
+  bool _isRegistering = false;
 
   @override
   void initState() {
@@ -53,12 +56,156 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
           _isLoading = false;
         });
       }
+
+      if (!mounted) return;
+
+      // Jika user adalah Admin atau Pengurus divisi terkait, ambil juga data pendaftar lengkap
+      final auth = context.read<AuthProvider>();
+      final u = auth.user;
+      final isAdmin = u?.isAdmin ?? false;
+      final isPengurus = u?.isPengurus ?? false;
+      final userDivisionId = u?.member?.divisionId;
+
+      if (isAdmin || (isPengurus && userDivisionId == p.divisionId)) {
+        _fetchParticipants();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
           _errorMessage = e.toString().replaceFirst('Exception: ', '');
           _isLoading = false;
         });
+      }
+    }
+  }
+
+  Future<void> _fetchParticipants() async {
+    setState(() => _isLoadingParticipants = true);
+    try {
+      final list = await _programService.getProgramParticipants(widget.programId);
+      if (mounted) {
+        setState(() {
+          _participants = list;
+          _isLoadingParticipants = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingParticipants = false);
+      }
+    }
+  }
+
+  Future<void> _handleRegister() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Daftar Program Kerja'),
+        content: Text(
+          'Apakah Anda yakin ingin mendaftar sebagai peserta pada "${_program?.name}"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.deepNavy,
+            ),
+            child: const Text('Ya, Daftar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    setState(() => _isRegistering = true);
+
+    try {
+      final updated = await _programService.registerToProgram(widget.programId);
+      if (!mounted) return;
+      setState(() {
+        _program = updated;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selamat! Anda berhasil terdaftar sebagai peserta.'),
+          backgroundColor: AppTheme.teal,
+        ),
+      );
+      _fetchDetail();
+    } catch (e) {
+      if (!mounted) return;
+      final error = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppTheme.softTerracotta,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isRegistering = false);
+      }
+    }
+  }
+
+  Future<void> _handleCancelRegistration() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Pendaftaran?'),
+        content: Text(
+          'Apakah Anda yakin ingin membatalkan keikutsertaan Anda pada "${_program?.name}"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Kembali'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.softTerracotta,
+            ),
+            child: const Text('Batalkan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    setState(() => _isRegistering = true);
+
+    try {
+      final updated = await _programService.cancelRegistration(widget.programId);
+      if (!mounted) return;
+      setState(() {
+        _program = updated;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pendaftaran Anda telah dibatalkan.'),
+          backgroundColor: AppTheme.teal,
+        ),
+      );
+      _fetchDetail();
+    } catch (e) {
+      if (!mounted) return;
+      final error = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppTheme.softTerracotta,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isRegistering = false);
       }
     }
   }
@@ -192,6 +339,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
     final isAdmin = user?.isAdmin ?? false;
     final isPengurus = user?.isPengurus ?? false;
     final userDivisionId = user?.member?.divisionId;
+    final userMemberId = user?.member?.id;
 
     if (_isLoading) {
       return Scaffold(
@@ -212,6 +360,15 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
 
     final p = _program!;
     final canManage = isAdmin || (isPengurus && userDivisionId == p.divisionId);
+
+    // Cek apakah user saat ini sudah terdaftar sebagai peserta aktif
+    final isUserRegistered = userMemberId != null &&
+        p.participants.any((part) => part.memberId == userMemberId && part.isActive);
+
+    final isClosedOrCompleted =
+        p.status == 'Completed' || p.status == 'Cancelled' || p.registrationType == 'Closed';
+
+    final isQuotaFull = p.quota != null && p.quota! > 0 && p.membersCount >= p.quota!;
 
     return Scaffold(
       appBar: AppBar(
@@ -327,6 +484,72 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
               ),
               const SizedBox(height: 16),
 
+              // Banner Status Pendaftaran Pengguna Saat Ini
+              if (userMemberId != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isUserRegistered
+                        ? Colors.green.shade50
+                        : (isQuotaFull
+                            ? Colors.orange.shade50
+                            : AppTheme.teal.withValues(alpha: 0.08)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isUserRegistered
+                          ? Colors.green.shade300
+                          : (isQuotaFull ? Colors.orange.shade300 : AppTheme.teal.withValues(alpha: 0.3)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isUserRegistered
+                            ? Icons.check_circle
+                            : (isQuotaFull ? Icons.warning_amber_rounded : Icons.info_outline),
+                        color: isUserRegistered
+                            ? Colors.green.shade700
+                            : (isQuotaFull ? Colors.orange.shade800 : AppTheme.teal),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isUserRegistered
+                                  ? 'Status: Anda Terdaftar Sebagai Peserta'
+                                  : (isQuotaFull
+                                      ? 'Kuota Peserta Penuh'
+                                      : 'Pendaftaran Tersedia'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: isUserRegistered
+                                    ? Colors.green.shade800
+                                    : (isQuotaFull ? Colors.orange.shade900 : AppTheme.deepNavy),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isUserRegistered
+                                  ? 'Keikutsertaan Anda telah tercatat pada proker ini.'
+                                  : (isClosedOrCompleted
+                                      ? 'Pendaftaran sedang tidak dibuka.'
+                                      : (isQuotaFull
+                                          ? 'Batas kuota peserta (${p.quota}) telah terpenuhi.'
+                                          : 'Anda dapat mendaftar sebelum periode berakhir.')),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // Kartu Detail Pelaksanaan
               Card(
                 elevation: 1,
@@ -376,13 +599,20 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                         Icons.location_on_outlined,
                       ),
                       _buildInfoRow(
-                        'Pendaftaran',
+                        'Periode Pendaftaran',
+                        p.registrationStart != null
+                            ? '${p.registrationStart} s/d ${p.registrationEnd ?? "Selesai"}'
+                            : 'Terbuka sesuai jadwal',
+                        Icons.date_range_outlined,
+                      ),
+                      _buildInfoRow(
+                        'Status Kuota',
                         '${p.registrationType} • ${p.quota != null ? "${p.quota} kuota" : "Tanpa batas"}',
                         Icons.how_to_reg_outlined,
                       ),
                       _buildInfoRow(
-                        'Panitia & Peserta',
-                        '${p.membersCount} orang terdaftar',
+                        'Peserta Terdaftar',
+                        '${p.membersCount} orang',
                         Icons.groups_outlined,
                       ),
                     ],
@@ -390,6 +620,198 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Tombol Pendaftaran Peserta (Bagi Anggota / Pengguna dengan profil Member)
+              if (userMemberId != null && !isClosedOrCompleted) ...[
+                if (isUserRegistered) ...[
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.cancel_outlined, size: 18),
+                      label: _isRegistering
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Batalkan Pendaftaran Saya'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.softTerracotta,
+                        side: const BorderSide(color: AppTheme.softTerracotta),
+                      ),
+                      onPressed: _isRegistering ? null : _handleCancelRegistration,
+                    ),
+                  ),
+                ] else if (!isQuotaFull) ...[
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+                      label: _isRegistering
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text(
+                              'Daftar Sebagai Peserta',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.teal,
+                      ),
+                      onPressed: _isRegistering ? null : _handleRegister,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+              ],
+
+              // Daftar Pendaftar untuk Admin & Pengurus divisi terkait
+              if (canManage) ...[
+                Card(
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Daftar Pendaftar Proker',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.deepNavy,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.teal.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${p.membersCount} Peserta',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.teal,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 20),
+                        if (_isLoadingParticipants)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(12.0),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        else if (_participants.isEmpty && p.participants.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            child: Text(
+                              'Belum ada pendaftar pada program kerja ini.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          )
+                        else ...[
+                          // Tampilkan daftar peserta dari API participants atau program members
+                          ...(_participants.isNotEmpty ? _participants : p.participants).map((part) {
+                            final isActive = part.isActive;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6.0),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: isActive
+                                        ? AppTheme.teal.withValues(alpha: 0.15)
+                                        : Colors.grey.shade200,
+                                    child: Text(
+                                      part.userName.isNotEmpty
+                                          ? part.userName[0].toUpperCase()
+                                          : '?',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: isActive ? AppTheme.teal : Colors.grey,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          part.userName,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: isActive ? AppTheme.deepNavy : Colors.grey,
+                                          ),
+                                        ),
+                                        Text(
+                                          part.memberNim.isNotEmpty && part.memberNim != '-'
+                                              ? '${part.memberNim}${part.divisionName != null ? " • ${part.divisionName}" : ""}'
+                                              : (part.divisionName ?? 'Anggota'),
+                                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isActive
+                                          ? Colors.green.shade50
+                                          : Colors.red.shade50,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      isActive ? 'Terdaftar' : 'Batal',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isActive
+                                            ? Colors.green.shade700
+                                            : Colors.red.shade700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               // Navigasi ke Fitur Terkait (Kepanitiaan & Jadwal)
               Row(
@@ -399,7 +821,10 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                       icon: const Icon(Icons.badge_outlined, size: 18),
                       label: const Text('Kepanitiaan'),
                       onPressed: () {
-                        Navigator.of(context).pushNamed(AppRoutes.kepanitiaan);
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.kepanitiaan,
+                          arguments: widget.programId,
+                        );
                       },
                     ),
                   ),
@@ -409,7 +834,13 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                       icon: const Icon(Icons.calendar_month_outlined, size: 18),
                       label: const Text('Jadwal Kegiatan'),
                       onPressed: () {
-                        Navigator.of(context).pushNamed(AppRoutes.jadwal);
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.jadwal,
+                          arguments: {
+                            'programId': widget.programId,
+                            'programName': _program?.name,
+                          },
+                        );
                       },
                     ),
                   ),
@@ -425,16 +856,9 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                     icon: const Icon(Icons.flag_outlined, size: 18),
                     label: const Text('Perbarui Status Proker'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.teal,
+                      backgroundColor: AppTheme.deepNavy,
                     ),
                     onPressed: _handleUpdateStatus,
-                  ),
-                ),
-              ] else ...[
-                const Center(
-                  child: Text(
-                    'Anda memiliki hak akses baca untuk program kerja ini.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
                   ),
                 ),
               ],

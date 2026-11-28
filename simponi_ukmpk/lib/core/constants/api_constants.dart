@@ -13,6 +13,9 @@ class ApiConstants {
 
   static const String baseUrl = 'http://127.0.0.1:8000';
 
+  // --- Dashboard ---
+  static const String adminDashboard = '/api/admin/dashboard';
+
   // --- Autentikasi ---
   static const String login = '/api/login';
   static const String logout = '/api/logout';
@@ -36,4 +39,27 @@ class ApiConstants {
   static const String programs = '/api/programs';
   static String programDetail(dynamic id) => '/api/programs/$id';
   static String programStatus(dynamic id) => '/api/programs/$id/status';
+  static String programRegister(dynamic id) => '/api/programs/$id/register';
+  static String programCancelRegistration(dynamic id) =>
+      '/api/programs/$id/cancel-registration';
+  static String programParticipants(dynamic id) =>
+      '/api/programs/$id/participants';
+
+  // --- Jadwal Kegiatan ---
+  static const String schedules = '/api/schedules';
+  static String scheduleDetail(dynamic id) => '/api/schedules/$id';
+  static String programSchedules(dynamic id) => '/api/programs/$id/schedules';
+  static String programScheduleDetail(dynamic programId, dynamic scheduleId) =>
+      '/api/programs/$programId/schedules/$scheduleId';
+
+  // --- Kepanitiaan Proker ---
+  static String programCommittee(dynamic id) => '/api/programs/$id/committee';
+  static String programSections(dynamic id) => '/api/programs/$id/sections';
+  static String programSectionDetail(dynamic programId, dynamic sectionId) =>
+      '/api/programs/$programId/sections/$sectionId';
+  static String programAssignments(dynamic id) =>
+      '/api/programs/$id/assignments';
+  static String programAssignmentDetail(
+          dynamic programId, dynamic assignmentId) =>
+      '/api/programs/$programId/assignments/$assignmentId';
 }

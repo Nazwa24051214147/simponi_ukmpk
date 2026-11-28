@@ -195,7 +195,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Expanded(
                     child: SummaryCard(
                       title: 'Divisi UKMPK',
-                      value: '5',
+                      value: _isLoadingStats
+                          ? '...'
+                          : '${_stats.totalDivisions}',
                       icon: Icons.apartment_outlined,
                       color: AppTheme.deepNavy,
                       subtitle: 'Struktur divisi',
@@ -207,10 +209,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Expanded(
                     child: SummaryCard(
                       title: 'Program Kerja',
-                      value: '0',
+                      value: _isLoadingStats
+                          ? '...'
+                          : '${_stats.totalPrograms}',
                       icon: Icons.task_alt_outlined,
                       color: AppTheme.softTerracotta,
-                      subtitle: 'Belum terdaftar',
+                      subtitle: _isLoadingStats
+                          ? 'Memuat proker...'
+                          : (_stats.totalPrograms > 0
+                              ? '${_stats.totalPrograms} terdaftar'
+                              : 'Belum terdaftar'),
                       onTap: () => Navigator.of(context)
                           .pushNamed(AppRoutes.programKerja),
                     ),

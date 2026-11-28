@@ -3,8 +3,11 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DivisionController;
 use App\Http\Controllers\Api\ProgramController;
+use App\Http\Controllers\Api\CommitteeController;
+use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -38,6 +41,26 @@ Route::middleware([
         Route::put('/programs/{program}', [ProgramController::class, 'update']);
         Route::patch('/programs/{program}/status', [ProgramController::class, 'updateStatus']);
         Route::delete('/programs/{program}', [ProgramController::class, 'destroy']);
+        Route::post('/programs/{program}/register', [ProgramController::class, 'register']);
+        Route::post('/programs/{program}/cancel-registration', [ProgramController::class, 'cancelRegistration']);
+        Route::get('/programs/{program}/participants', [ProgramController::class, 'participants']);
+
+        // Kepanitiaan Proker (SC otomatis, PIC, Sie & Anggota Panitia)
+        Route::get('/programs/{program}/committee', [CommitteeController::class, 'index']);
+        Route::post('/programs/{program}/sections', [CommitteeController::class, 'storeSection']);
+        Route::put('/programs/{program}/sections/{section}', [CommitteeController::class, 'updateSection']);
+        Route::delete('/programs/{program}/sections/{section}', [CommitteeController::class, 'destroySection']);
+        Route::post('/programs/{program}/assignments', [CommitteeController::class, 'storeAssignment']);
+        Route::put('/programs/{program}/assignments/{assignment}', [CommitteeController::class, 'updateAssignment']);
+        Route::delete('/programs/{program}/assignments/{assignment}', [CommitteeController::class, 'destroyAssignment']);
+
+        // Jadwal Kegiatan Proker
+        Route::get('/schedules', [ScheduleController::class, 'index']);
+        Route::get('/schedules/{schedule}', [ScheduleController::class, 'show']);
+        Route::get('/programs/{program}/schedules', [ScheduleController::class, 'programSchedules']);
+        Route::post('/programs/{program}/schedules', [ScheduleController::class, 'store']);
+        Route::put('/programs/{program}/schedules/{schedule}', [ScheduleController::class, 'update']);
+        Route::delete('/programs/{program}/schedules/{schedule}', [ScheduleController::class, 'destroy']);
 
         // Referensi Akun/Anggota (misal: pemilihan PIC oleh Admin & Pengurus)
         Route::get('/accounts', [AccountController::class, 'index']);
@@ -46,6 +69,9 @@ Route::middleware([
         Route::middleware(EnsureAdmin::class)
             ->prefix('admin')
             ->group(function () {
+                // Ringkasan Dashboard Admin
+                Route::get('/dashboard', [DashboardController::class, 'index']);
+
                 // Pengelolaan Akun
                 Route::get('/accounts', [AccountController::class, 'index']);
                 Route::get('/accounts/{account}', [AccountController::class, 'show']);
