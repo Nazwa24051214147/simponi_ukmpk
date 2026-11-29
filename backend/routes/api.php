@@ -1,7 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DivisionController;
@@ -61,6 +64,38 @@ Route::middleware([
         Route::post('/programs/{program}/schedules', [ScheduleController::class, 'store']);
         Route::put('/programs/{program}/schedules/{schedule}', [ScheduleController::class, 'update']);
         Route::delete('/programs/{program}/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+
+        // Presensi Kegiatan
+        // Sesi presensi (per jadwal)
+        Route::get('/schedules/{schedule}/attendance-session', [AttendanceController::class, 'getSession']);
+        Route::post('/schedules/{schedule}/attendance-session', [AttendanceController::class, 'openSession']);
+        Route::patch('/schedules/{schedule}/attendance-session/toggle', [AttendanceController::class, 'toggleSession']);
+        // Verifikasi kode presensi
+        Route::post('/attendance-sessions/verify-code', [AttendanceController::class, 'verifyCode']);
+        // Check-in mandiri anggota
+        Route::post('/attendance-sessions/{session}/check-in', [AttendanceController::class, 'checkIn']);
+        // Daftar & update presensi oleh panitia/pengurus/admin
+        Route::get('/attendance-sessions/{session}/attendances', [AttendanceController::class, 'listAttendances']);
+        Route::post('/attendance-sessions/{session}/attendances', [AttendanceController::class, 'storeAttendance']);
+        Route::patch('/attendance-sessions/{session}/attendances/{attendance}', [AttendanceController::class, 'updateAttendance']);
+        // Rekapitulasi Presensi per Program Kerja (seluruh pertemuan/jadwal)
+        Route::get('/programs/{program}/attendance-recap', [AttendanceController::class, 'programRecap']);
+
+        // Materi Kegiatan Proker
+        Route::get('/materials', [MaterialController::class, 'index']);
+        Route::get('/programs/{program}/materials', [MaterialController::class, 'index']);
+        Route::post('/programs/{program}/materials', [MaterialController::class, 'store']);
+        Route::get('/programs/{program}/materials/{material}', [MaterialController::class, 'show']);
+        Route::get('/programs/{program}/materials/{material}/download', [MaterialController::class, 'download']);
+        Route::delete('/programs/{program}/materials/{material}', [MaterialController::class, 'destroy']);
+
+        // Dokumen Administrasi Proker
+        Route::get('/documents', [DocumentController::class, 'index']);
+        Route::get('/programs/{program}/documents', [DocumentController::class, 'index']);
+        Route::post('/programs/{program}/documents', [DocumentController::class, 'store']);
+        Route::get('/programs/{program}/documents/{document}', [DocumentController::class, 'show']);
+        Route::get('/programs/{program}/documents/{document}/download', [DocumentController::class, 'download']);
+        Route::delete('/programs/{program}/documents/{document}', [DocumentController::class, 'destroy']);
 
         // Referensi Akun/Anggota (misal: pemilihan PIC oleh Admin & Pengurus)
         Route::get('/accounts', [AccountController::class, 'index']);

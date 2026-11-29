@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentAccess extends Model
 {
+    protected $table = 'document_access';
+
     protected $fillable = [
         'document_id',
         'member_id',

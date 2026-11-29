@@ -846,6 +846,52 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.analytics_outlined, size: 16),
+                      label: const Text('Rekap Presensi'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.deepNavy,
+                        side: const BorderSide(color: AppTheme.deepNavy, width: 1.2),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.rekapPresensi,
+                          arguments: {
+                            'programId': widget.programId,
+                            'programName': _program?.name,
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                      label: const Text('Materi & Dokumen'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.teal,
+                        side: const BorderSide(color: AppTheme.teal, width: 1.2),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.materi,
+                          arguments: {
+                            'programId': widget.programId,
+                            'programName': _program?.name,
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 20),
 
               // Tombol Tindakan Cepat (Update Status) untuk yang berwenang

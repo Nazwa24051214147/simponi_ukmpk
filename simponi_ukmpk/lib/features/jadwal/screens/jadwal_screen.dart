@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
@@ -472,6 +473,24 @@ class _JadwalScreenState extends State<JadwalScreen> {
       appBar: AppBar(
         title: const Text('Jadwal & Agenda Proker'),
         actions: [
+          if (_selectedProgramId != null)
+            IconButton(
+              icon: const Icon(Icons.analytics_outlined),
+              tooltip: 'Rekap Presensi Proker',
+              onPressed: () {
+                final selectedProg = _programs.cast<ProgramModel?>().firstWhere(
+                      (p) => p?.id == _selectedProgramId,
+                      orElse: () => null,
+                    );
+                Navigator.of(context).pushNamed(
+                  AppRoutes.rekapPresensi,
+                  arguments: {
+                    'programId': _selectedProgramId,
+                    'programName': selectedProg?.name,
+                  },
+                );
+              },
+            ),
           if (canAddSchedule)
             IconButton(
               icon: const Icon(Icons.add_circle_outline),
@@ -498,7 +517,11 @@ class _JadwalScreenState extends State<JadwalScreen> {
             child: Column(
               children: [
                 // Filter Program Kerja
+                // Menggunakan ValueKey(_programs.length) agar widget di-recreate
+                // setiap kali daftar program selesai dimuat, sehingga initialValue
+                // selalu cocok dengan item yang tersedia.
                 DropdownButtonFormField<int?>(
+                  key: ValueKey('filter_program_${_programs.length}'),
                   initialValue: _safeFilterProgramId,
                   isExpanded: true,
                   decoration: const InputDecoration(
@@ -769,11 +792,28 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 ],
               ),
             ],
-            if (canManage) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.qr_code_scanner_outlined, size: 16),
+                  label: const Text('Presensi'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.presensi,
+                      arguments: {
+                        'scheduleId': s.id,
+                        'scheduleTitle': s.title,
+                      },
+                    );
+                  },
+                ),
+                const Spacer(),
+                if (canManage) ...[
                   TextButton.icon(
                     icon: const Icon(Icons.edit_outlined, size: 16),
                     label: const Text('Ubah'),
@@ -787,8 +827,8 @@ class _JadwalScreenState extends State<JadwalScreen> {
                     onPressed: () => _handleDeleteSchedule(s),
                   ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
         ),
       ),

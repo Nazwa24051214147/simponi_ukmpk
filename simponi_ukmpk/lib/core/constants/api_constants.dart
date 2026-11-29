@@ -62,4 +62,39 @@ class ApiConstants {
   static String programAssignmentDetail(
           dynamic programId, dynamic assignmentId) =>
       '/api/programs/$programId/assignments/$assignmentId';
+
+  // --- Presensi Kegiatan ---
+  static String scheduleAttendanceSession(dynamic scheduleId) =>
+      '/api/schedules/$scheduleId/attendance-session';
+  static String scheduleAttendanceSessionToggle(dynamic scheduleId) =>
+      '/api/schedules/$scheduleId/attendance-session/toggle';
+  static const String verifyAttendanceCode =
+      '/api/attendance-sessions/verify-code';
+  static String attendanceSessionCheckIn(dynamic sessionId) =>
+      '/api/attendance-sessions/$sessionId/check-in';
+  static String sessionAttendances(dynamic sessionId) =>
+      '/api/attendance-sessions/$sessionId/attendances';
+  static String sessionAttendanceDetail(
+          dynamic sessionId, dynamic attendanceId) =>
+      '/api/attendance-sessions/$sessionId/attendances/$attendanceId';
+  static String programAttendanceRecap(dynamic programId) =>
+      '/api/programs/$programId/attendance-recap';
+
+  // --- Materi Kegiatan Proker ---
+  static const String materials = '/api/materials';
+  static String programMaterials(dynamic programId) =>
+      '/api/programs/$programId/materials';
+  static String programMaterialDetail(dynamic programId, dynamic materialId) =>
+      '/api/programs/$programId/materials/$materialId';
+  static String programMaterialDownload(dynamic programId, dynamic materialId) =>
+      '/api/programs/$programId/materials/$materialId/download';
+
+  // --- Dokumen Administrasi Proker ---
+  static const String documents = '/api/documents';
+  static String programDocuments(dynamic programId) =>
+      '/api/programs/$programId/documents';
+  static String programDocumentDetail(dynamic programId, dynamic documentId) =>
+      '/api/programs/$programId/documents/$documentId';
+  static String programDocumentDownload(dynamic programId, dynamic documentId) =>
+      '/api/programs/$programId/documents/$documentId/download';
 }
