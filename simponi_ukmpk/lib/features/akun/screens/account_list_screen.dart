@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -247,7 +247,7 @@ class _AccountListScreenState extends State<AccountListScreen> {
                             email,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF666666),
+                              color: AppTheme.deepNavy,
                             ),
                           ),
                           if (nim.isNotEmpty || position.isNotEmpty) ...[
@@ -256,8 +256,8 @@ class _AccountListScreenState extends State<AccountListScreen> {
                               [
                                 if (nim.isNotEmpty) 'NIM: $nim',
                                 if (position.isNotEmpty) position,
-                                'Role: $roles'
-                              ].join(' • '),
+                                'Role: $roles',
+                              ].join('  '),
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.teal,
@@ -271,7 +271,7 @@ class _AccountListScreenState extends State<AccountListScreen> {
                     const Icon(
                       Icons.chevron_right,
                       size: 20,
-                      color: Color(0xFF999999),
+                      color: AppTheme.deepNavy,
                     ),
                   ],
                 ),
@@ -283,3 +283,4 @@ class _AccountListScreenState extends State<AccountListScreen> {
     );
   }
 }
+

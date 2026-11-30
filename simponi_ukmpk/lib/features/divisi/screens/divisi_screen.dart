@@ -234,9 +234,7 @@ class _DivisiScreenState extends State<DivisiScreen> {
                                 : 'Belum ada deskripsi divisi.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: div.description?.isNotEmpty == true
-                                  ? const Color(0xFF555555)
-                                  : const Color(0xFF999999),
+                              color: AppTheme.deepNavy,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -248,7 +246,7 @@ class _DivisiScreenState extends State<DivisiScreen> {
                     const Icon(
                       Icons.chevron_right,
                       size: 20,
-                      color: Color(0xFF999999),
+                      color: AppTheme.deepNavy,
                     ),
                   ],
                 ),
@@ -260,3 +258,4 @@ class _DivisiScreenState extends State<DivisiScreen> {
     );
   }
 }
+

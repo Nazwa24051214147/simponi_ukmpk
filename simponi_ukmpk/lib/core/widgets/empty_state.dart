@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 class EmptyStateWidget extends StatelessWidget {
@@ -29,8 +29,9 @@ class EmptyStateWidget extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Color(0xFF666666),
+                color: AppTheme.deepNavy,
                 fontSize: 14,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ],
@@ -39,3 +40,4 @@ class EmptyStateWidget extends StatelessWidget {
     );
   }
 }
+

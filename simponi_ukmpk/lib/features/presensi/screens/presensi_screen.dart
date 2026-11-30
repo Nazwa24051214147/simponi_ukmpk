@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -17,10 +18,30 @@ String _fmtDate(String? d) {
   if (d == null || d.isEmpty) return '-';
   try {
     final dt = DateTime.parse(d);
-    const days = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const days = [
+      '',
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu'
+    ];
     const months = [
-      '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agt',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des'
     ];
     return '${days[dt.weekday]}, ${dt.day} ${months[dt.month]} ${dt.year}';
   } catch (_) {
@@ -95,6 +116,7 @@ class _PresensiScreenState extends State<PresensiScreen>
       _loadingSchedules = true;
       _errorSchedules = null;
     });
+
     try {
       final list = await _scheduleService.getSchedules();
       if (mounted) {
@@ -121,17 +143,23 @@ class _PresensiScreenState extends State<PresensiScreen>
       _loadingSession = true;
       _openedScheduleId = scheduleId;
     });
+
     try {
       final session = await _attendanceService.getSession(scheduleId);
       if (!mounted) return;
+
       setState(() {
         _loadingSession = false;
       });
+
       await _showSessionSheet(scheduleId, title, session);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingSession = false);
-      _showSnack('Gagal memuat sesi: ${e.toString().replaceFirst('Exception: ', '')}', isError: true);
+      _showSnack(
+        'Gagal memuat sesi: ${e.toString().replaceFirst('Exception: ', '')}',
+        isError: true,
+      );
     }
   }
 
@@ -139,9 +167,13 @@ class _PresensiScreenState extends State<PresensiScreen>
   // Buka sheet detail sesi presensi
   // ----------------------------------------------------------------
   Future<void> _showSessionSheet(
-      int scheduleId, String title, AttendanceSessionModel? session) async {
+    int scheduleId,
+    String title,
+    AttendanceSessionModel? session,
+  ) async {
     final auth = context.read<AuthProvider>();
-    final canManage = auth.user?.isAdmin == true || auth.user?.isPengurus == true;
+    final canManage =
+        auth.user?.isAdmin == true || auth.user?.isPengurus == true;
 
     await showModalBottomSheet(
       context: context,
@@ -165,24 +197,29 @@ class _PresensiScreenState extends State<PresensiScreen>
   // ----------------------------------------------------------------
   Future<void> _verifyCode() async {
     final code = _codeCtrl.text.trim();
+
     if (code.isEmpty) {
       setState(() => _verifyError = 'Masukkan kode presensi terlebih dahulu.');
       return;
     }
+
     setState(() {
       _verifying = true;
       _verifyError = null;
       _verifiedSession = null;
     });
+
     try {
       final result = await _attendanceService.verifyCode(code);
       if (!mounted) return;
+
       setState(() {
         _verifying = false;
         _verifiedSession = result['data'] as Map<String, dynamic>?;
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _verifying = false;
         _verifyError = e.toString().replaceFirst('Exception: ', '');
@@ -196,30 +233,40 @@ class _PresensiScreenState extends State<PresensiScreen>
   Future<void> _doCheckIn() async {
     final sessionId = _verifiedSession?['session_id'];
     if (sessionId == null) return;
+
     setState(() => _checkingIn = true);
+
     try {
       await _attendanceService.checkIn(sessionId as int);
       if (!mounted) return;
+
       setState(() {
         _checkingIn = false;
         _verifiedSession = null;
         _codeCtrl.clear();
       });
+
       _showSnack('Presensi berhasil dicatat! ✅');
       _loadSchedules();
     } catch (e) {
       if (!mounted) return;
       setState(() => _checkingIn = false);
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
     }
   }
 
   void _showSnack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: isError ? Colors.red[700] : Colors.green[700],
-    ));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? Colors.red[700] : Colors.green[700],
+      ),
+    );
   }
 
   @override
@@ -233,6 +280,16 @@ class _PresensiScreenState extends State<PresensiScreen>
         title: const Text('Presensi Kegiatan'),
         bottom: TabBar(
           controller: _tabController,
+
+          // Warna teks dan ikon TabBar
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+
+          // Indikator tab aktif
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          indicatorSize: TabBarIndicatorSize.tab,
+
           tabs: [
             Tab(
               icon: const Icon(Icons.list_alt_outlined),
@@ -262,12 +319,17 @@ class _PresensiScreenState extends State<PresensiScreen>
     if (_loadingSchedules) {
       return const Center(child: LoadingIndicator());
     }
+
     if (_errorSchedules != null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(_errorSchedules!, textAlign: TextAlign.center),
+            Text(
+              _errorSchedules!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppTheme.deepNavy),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadSchedules,
@@ -277,6 +339,7 @@ class _PresensiScreenState extends State<PresensiScreen>
         ),
       );
     }
+
     if (_schedules.isEmpty) {
       return RefreshIndicator(
         onRefresh: _loadSchedules,
@@ -297,7 +360,8 @@ class _PresensiScreenState extends State<PresensiScreen>
       child: ListView.builder(
         padding: const EdgeInsets.all(12),
         itemCount: _schedules.length,
-        itemBuilder: (ctx, i) => _buildScheduleCard(_schedules[i], canManage),
+        itemBuilder: (ctx, i) =>
+            _buildScheduleCard(_schedules[i], canManage),
       ),
     );
   }
@@ -308,12 +372,12 @@ class _PresensiScreenState extends State<PresensiScreen>
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: isLoading
-            ? null
-            : () => _openSessionDetail(s.id, s.title),
+        onTap: isLoading ? null : () => _openSessionDetail(s.id, s.title),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -325,14 +389,18 @@ class _PresensiScreenState extends State<PresensiScreen>
                     child: Text(
                       s.title,
                       style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppTheme.deepNavy,
+                      ),
                     ),
                   ),
                   if (isLoading)
                     const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   else
                     _sessionBadge(hasSession, canManage),
                 ],
@@ -340,21 +408,41 @@ class _PresensiScreenState extends State<PresensiScreen>
               const SizedBox(height: 4),
               Text(
                 '${s.programName ?? '-'} · ${s.divisionName ?? '-'}',
-                style: TextStyle(
-                    color: Colors.grey[600], fontSize: 12),
+                style: const TextStyle(
+                  color: AppTheme.deepNavy,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(Icons.calendar_today, size: 14, color: Colors.grey[500]),
+                  const Icon(
+                    Icons.calendar_today,
+                    size: 14,
+                    color: AppTheme.deepNavy,
+                  ),
                   const SizedBox(width: 4),
-                  Text(_fmtDate(s.date),
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                  Text(
+                    _fmtDate(s.date),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.deepNavy,
+                    ),
+                  ),
                   const SizedBox(width: 12),
-                  Icon(Icons.access_time, size: 14, color: Colors.grey[500]),
+                  const Icon(
+                    Icons.access_time,
+                    size: 14,
+                    color: AppTheme.deepNavy,
+                  ),
                   const SizedBox(width: 4),
-                  Text(s.timeRange,
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                  Text(
+                    s.timeRange,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.deepNavy,
+                    ),
+                  ),
                 ],
               ),
               if (canManage && !hasSession) ...[
@@ -362,7 +450,10 @@ class _PresensiScreenState extends State<PresensiScreen>
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    icon: const Icon(Icons.play_circle_outline, size: 16),
+                    icon: const Icon(
+                      Icons.play_circle_outline,
+                      size: 16,
+                    ),
                     label: const Text('Buka Sesi Presensi'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.deepNavy,
@@ -378,7 +469,10 @@ class _PresensiScreenState extends State<PresensiScreen>
                 children: [
                   TextButton.icon(
                     icon: const Icon(Icons.analytics_outlined, size: 14),
-                    label: const Text('Rekap Proker', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'Rekap Proker',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     onPressed: () {
                       Navigator.of(context).pushNamed(
                         AppRoutes.rekapPresensi,
@@ -408,10 +502,14 @@ class _PresensiScreenState extends State<PresensiScreen>
         ),
         child: Text(
           canManage ? 'Belum ada sesi' : 'Belum dibuka',
-          style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+          style: const TextStyle(
+            fontSize: 10,
+            color: AppTheme.deepNavy,
+          ),
         ),
       );
     }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -422,10 +520,19 @@ class _PresensiScreenState extends State<PresensiScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle, size: 11, color: Colors.green[700]),
+          Icon(
+            Icons.check_circle,
+            size: 11,
+            color: Colors.green[700],
+          ),
           const SizedBox(width: 3),
-          Text('Ada Sesi',
-              style: TextStyle(fontSize: 10, color: Colors.green[700])),
+          Text(
+            'Ada Sesi',
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.green[700],
+            ),
+          ),
         ],
       ),
     );
@@ -441,6 +548,7 @@ class _PresensiScreenState extends State<PresensiScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 8),
+
           // Header ilustrasi
           Center(
             child: Container(
@@ -458,20 +566,23 @@ class _PresensiScreenState extends State<PresensiScreen>
             ),
           ),
           const SizedBox(height: 12),
-          Text(
+          const Text(
             'Masukkan Kode Presensi',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.grey[800],
+              color: AppTheme.deepNavy,
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          const Text(
             'Minta kode 8 karakter kepada panitia atau scan QR Code yang ditampilkan.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+            style: TextStyle(
+              fontSize: 13,
+              color: AppTheme.deepNavy,
+            ),
           ),
           const SizedBox(height: 24),
 
@@ -512,7 +623,10 @@ class _PresensiScreenState extends State<PresensiScreen>
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                 : const Icon(Icons.search),
             label: Text(_verifying ? 'Memeriksa...' : 'Cek Kode'),
             onPressed: _verifying ? null : _verifyCode,
@@ -548,28 +662,46 @@ class _PresensiScreenState extends State<PresensiScreen>
         children: [
           Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.green[700]),
+              Icon(
+                Icons.check_circle,
+                color: Colors.green[700],
+              ),
               const SizedBox(width: 8),
               Text(
                 'Kode Valid!',
                 style: TextStyle(
-                    color: Colors.green[800],
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15),
+                  color: Colors.green[800],
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: AppTheme.deepNavy,
+            ),
           ),
           if (programName != null)
-            Text(programName,
-                style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+            Text(
+              programName,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.deepNavy,
+              ),
+            ),
           if (date != null)
-            Text(_fmtDate(date),
-                style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+            Text(
+              _fmtDate(date),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.deepNavy,
+              ),
+            ),
           const SizedBox(height: 14),
           ElevatedButton.icon(
             icon: _checkingIn
@@ -577,10 +709,17 @@ class _PresensiScreenState extends State<PresensiScreen>
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                 : const Icon(Icons.how_to_reg),
-            label: Text(_checkingIn ? 'Mencatat...' : 'Konfirmasi Hadir'),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700]),
+            label: Text(
+              _checkingIn ? 'Mencatat...' : 'Konfirmasi Hadir',
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green[700],
+            ),
             onPressed: _checkingIn ? null : _doCheckIn,
           ),
         ],
@@ -622,6 +761,7 @@ class _SessionSheetState extends State<_SessionSheet> {
   void initState() {
     super.initState();
     _session = widget.initialSession;
+
     // Jika session sudah ada tapi attendances kosong → refresh
     if (_session != null && _session!.attendances.isEmpty) {
       _refreshSession();
@@ -633,8 +773,10 @@ class _SessionSheetState extends State<_SessionSheet> {
       _loading = true;
       _error = null;
     });
+
     try {
-      final s = await widget.attendanceService.getSession(widget.scheduleId);
+      final s =
+          await widget.attendanceService.getSession(widget.scheduleId);
       if (mounted) {
         setState(() {
           _session = s;
@@ -653,8 +795,10 @@ class _SessionSheetState extends State<_SessionSheet> {
 
   Future<void> _openNewSession() async {
     setState(() => _loading = true);
+
     try {
-      final s = await widget.attendanceService.openSession(widget.scheduleId);
+      final s =
+          await widget.attendanceService.openSession(widget.scheduleId);
       if (mounted) {
         setState(() {
           _session = s;
@@ -665,13 +809,17 @@ class _SessionSheetState extends State<_SessionSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        _snack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+        _snack(
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
       }
     }
   }
 
   Future<void> _toggleSession() async {
     setState(() => _loading = true);
+
     try {
       final s =
           await widget.attendanceService.toggleSession(widget.scheduleId);
@@ -685,20 +833,28 @@ class _SessionSheetState extends State<_SessionSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        _snack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+        _snack(
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
       }
     }
   }
 
   Future<void> _editAttendance(AttendanceModel a) async {
     if (!widget.canManage) return;
+
     final newStatus = await showDialog<String>(
       context: context,
-      builder: (ctx) => _StatusPickerDialog(currentStatus: a.status),
+      builder: (ctx) => _StatusPickerDialog(
+        currentStatus: a.status,
+      ),
     );
+
     if (newStatus == null || newStatus == a.status) return;
 
     setState(() => _loading = true);
+
     try {
       await widget.attendanceService.updateAttendance(
         sessionId: _session!.id,
@@ -709,23 +865,32 @@ class _SessionSheetState extends State<_SessionSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        _snack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+        _snack(
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
       }
     }
   }
 
   void _copyCode() {
     if (_session == null) return;
-    Clipboard.setData(ClipboardData(text: _session!.code));
+
+    Clipboard.setData(
+      ClipboardData(text: _session!.code),
+    );
     _snack('Kode presensi disalin: ${_session!.code}');
   }
 
   void _snack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: isError ? Colors.red[700] : Colors.green[700],
-    ));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? Colors.red[700] : Colors.green[700],
+      ),
+    );
   }
 
   @override
@@ -737,7 +902,9 @@ class _SessionSheetState extends State<_SessionSheet> {
       builder: (ctx, scrollCtrl) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(20),
+          ),
         ),
         child: Column(
           children: [
@@ -748,10 +915,12 @@ class _SessionSheetState extends State<_SessionSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2)),
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
+
             // Header
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -761,7 +930,10 @@ class _SessionSheetState extends State<_SessionSheet> {
                     child: Text(
                       widget.scheduleTitle,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.deepNavy,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -773,6 +945,7 @@ class _SessionSheetState extends State<_SessionSheet> {
               ),
             ),
             const Divider(height: 1),
+
             // Body
             Expanded(
               child: _loading
@@ -782,7 +955,13 @@ class _SessionSheetState extends State<_SessionSheet> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(_error!, textAlign: TextAlign.center),
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppTheme.deepNavy,
+                                ),
+                              ),
                               const SizedBox(height: 12),
                               ElevatedButton(
                                 onPressed: _refreshSession,
@@ -808,12 +987,19 @@ class _SessionSheetState extends State<_SessionSheet> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.event_busy_outlined, size: 56, color: Colors.grey[400]),
+            Icon(
+              Icons.event_busy_outlined,
+              size: 56,
+              color: Colors.grey[400],
+            ),
             const SizedBox(height: 12),
-            Text(
+            const Text(
               'Belum ada sesi presensi untuk jadwal ini.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(
+                color: AppTheme.deepNavy,
+                fontSize: 14,
+              ),
             ),
             if (widget.canManage) ...[
               const SizedBox(height: 20),
@@ -839,19 +1025,26 @@ class _SessionSheetState extends State<_SessionSheet> {
         // Info sesi & kode
         _buildSessionInfoCard(s),
         const SizedBox(height: 14),
+
         // Statistik ringkasan
         _buildStatsRow(s),
         const SizedBox(height: 14),
+
         // Tombol toggle
-        if (widget.canManage)
-          _buildToggleButton(s),
+        if (widget.canManage) _buildToggleButton(s),
         const SizedBox(height: 14),
+
         // Daftar presensi
         Text(
           'Daftar Kehadiran (${s.totalPeserta} peserta)',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: AppTheme.deepNavy,
+          ),
         ),
         const SizedBox(height: 8),
+
         if (s.attendances.isEmpty)
           const EmptyStateWidget(
             message: 'Belum ada data kehadiran.',
@@ -870,7 +1063,8 @@ class _SessionSheetState extends State<_SessionSheet> {
         color: s.isOpen ? Colors.green[50] : Colors.grey[100],
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: s.isOpen ? Colors.green[300]! : Colors.grey[300]!),
+          color: s.isOpen ? Colors.green[300]! : Colors.grey[300]!,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,12 +1081,15 @@ class _SessionSheetState extends State<_SessionSheet> {
                 s.isOpen ? 'Sesi Terbuka' : 'Sesi Ditutup',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: s.isOpen ? Colors.green[700] : Colors.grey[700],
+                  color: s.isOpen
+                      ? Colors.green[700]
+                      : AppTheme.deepNavy,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
+
           // Kode presensi
           Row(
             children: [
@@ -900,9 +1097,13 @@ class _SessionSheetState extends State<_SessionSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Kode Presensi',
-                        style: TextStyle(
-                            fontSize: 11, color: Colors.grey[600])),
+                    const Text(
+                      'Kode Presensi',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.deepNavy,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       s.code,
@@ -911,6 +1112,7 @@ class _SessionSheetState extends State<_SessionSheet> {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 4,
                         fontFamily: 'monospace',
+                        color: AppTheme.deepNavy,
                       ),
                     ),
                   ],
@@ -924,9 +1126,12 @@ class _SessionSheetState extends State<_SessionSheet> {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          const Text(
             'Bagikan kode ini kepada peserta untuk presensi mandiri.',
-            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+            style: TextStyle(
+              fontSize: 11,
+              color: AppTheme.deepNavy,
+            ),
           ),
         ],
       ),
@@ -954,19 +1159,27 @@ class _SessionSheetState extends State<_SessionSheet> {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
+          border: Border.all(
+            color: color.withValues(alpha: 0.3),
+          ),
         ),
         child: Column(
           children: [
             Text(
               '$count',
               style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: color.withValues(alpha: 0.9)),
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: color.withValues(alpha: 0.9),
+              ),
             ),
-            Text(label,
-                style: TextStyle(fontSize: 10, color: Colors.grey[600])),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppTheme.deepNavy,
+              ),
+            ),
           ],
         ),
       ),
@@ -990,7 +1203,8 @@ class _SessionSheetState extends State<_SessionSheet> {
               icon: const Icon(Icons.play_circle_outline),
               label: const Text('Buka Kembali Sesi'),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green[700]),
+                backgroundColor: Colors.green[700],
+              ),
               onPressed: _toggleSession,
             ),
     );
@@ -998,31 +1212,47 @@ class _SessionSheetState extends State<_SessionSheet> {
 
   Widget _buildAttendanceItem(AttendanceModel a) {
     return ListTile(
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: 2,
+      ),
       leading: CircleAvatar(
         backgroundColor: a.statusColor.withValues(alpha: 0.15),
-        child: Icon(a.statusIcon, color: a.statusColor, size: 20),
+        child: Icon(
+          a.statusIcon,
+          color: a.statusColor,
+          size: 20,
+        ),
       ),
       title: Text(
         a.memberName,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          color: AppTheme.deepNavy,
+        ),
       ),
       subtitle: Text(
         '${a.memberNim ?? '-'} · ${a.memberDivision ?? '-'}',
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(
+          fontSize: 12,
+          color: AppTheme.deepNavy,
+        ),
       ),
       trailing: widget.canManage
           ? GestureDetector(
               onTap: () => _editAttendance(a),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: a.statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: a.statusColor.withValues(alpha: 0.4)),
+                    color: a.statusColor.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1030,18 +1260,26 @@ class _SessionSheetState extends State<_SessionSheet> {
                     Text(
                       a.status,
                       style: TextStyle(
-                          color: a.statusColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12),
+                        color: a.statusColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.edit, size: 12, color: a.statusColor),
+                    Icon(
+                      Icons.edit,
+                      size: 12,
+                      color: a.statusColor,
+                    ),
                   ],
                 ),
               ),
             )
           : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
               decoration: BoxDecoration(
                 color: a.statusColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
@@ -1049,9 +1287,10 @@ class _SessionSheetState extends State<_SessionSheet> {
               child: Text(
                 a.status,
                 style: TextStyle(
-                    color: a.statusColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12),
+                  color: a.statusColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
             ),
     );
@@ -1064,7 +1303,9 @@ class _SessionSheetState extends State<_SessionSheet> {
 class _StatusPickerDialog extends StatelessWidget {
   final String currentStatus;
 
-  const _StatusPickerDialog({required this.currentStatus});
+  const _StatusPickerDialog({
+    required this.currentStatus,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1076,22 +1317,29 @@ class _StatusPickerDialog extends StatelessWidget {
     ];
 
     return AlertDialog(
-      title: const Text('Ubah Status Kehadiran'),
+      title: const Text(
+        'Ubah Status Kehadiran',
+        style: TextStyle(color: AppTheme.deepNavy),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: statuses.map((s) {
           final (label, color, icon) = s;
           final isSelected = currentStatus == label;
+
           return ListTile(
             leading: Icon(icon, color: color),
-            title: Text(label,
-                style: TextStyle(
-                    color: color,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal)),
-            trailing:
-                isSelected ? Icon(Icons.check, color: color) : null,
+            title: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontWeight:
+                    isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+            trailing: isSelected
+                ? Icon(Icons.check, color: color)
+                : null,
             onTap: () => Navigator.of(context).pop(label),
           );
         }).toList(),

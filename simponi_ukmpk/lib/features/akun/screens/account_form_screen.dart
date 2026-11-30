@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -209,7 +209,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 const SizedBox(height: 10),
                 const Text(
                   'Catatan: Anggota wajib mengganti password sementara ini saat pertama kali login.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF666666)),
+                  style: TextStyle(fontSize: 11, color: AppTheme.deepNavy),
                 ),
               ],
             ),
@@ -460,3 +460,4 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     );
   }
 }
+

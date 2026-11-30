@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -585,7 +585,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
-                                          'Divisi: ${p.divisionName} • Status: ${p.statusLabel}',
+                                          'Divisi: ${p.divisionName} â€¢ Status: ${p.statusLabel}',
                                           style: const TextStyle(
                                             fontSize: 11,
                                             color: Colors.grey,
@@ -833,7 +833,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
-                color: Color(0xFF666666),
+                color: AppTheme.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
@@ -859,7 +859,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   subtitle: Text(
-                    '${sc.position ?? "Pengurus"} • NIM: ${sc.nim ?? "-"}',
+                    '${sc.position ?? "Pengurus"} â€¢ NIM: ${sc.nim ?? "-"}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: Container(
@@ -886,7 +886,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
-                color: Color(0xFF666666),
+                color: AppTheme.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
@@ -903,7 +903,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 subtitle: Text(
-                  'NIM: ${_committee!.pic!.nim ?? "-"} • Divisi: ${_committee!.pic!.divisionName ?? "-"}',
+                  'NIM: ${_committee!.pic!.nim ?? "-"} â€¢ Divisi: ${_committee!.pic!.divisionName ?? "-"}',
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: Container(
@@ -952,8 +952,8 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.deepNavy),
         ),
         subtitle: Text(
-          '${sec.totalMembers} orang • ${sec.coordinators.isNotEmpty ? "Kord: ${sec.coordinators.first.name}" : "Belum ada koordinator"}',
-          style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+          '${sec.totalMembers} orang â€¢ ${sec.coordinators.isNotEmpty ? "Kord: ${sec.coordinators.first.name}" : "Belum ada koordinator"}',
+          style: const TextStyle(fontSize: 12, color: AppTheme.deepNavy),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1049,7 +1049,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
-                      color: Color(0xFF666666),
+                      color: AppTheme.deepNavy,
                     ),
                   ),
                 ),
@@ -1087,7 +1087,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
         ),
       ),
       subtitle: Text(
-        '${a.roleTitle}${a.nim?.isNotEmpty == true ? " • ${a.nim}" : ""}${a.divisionName?.isNotEmpty == true ? " • ${a.divisionName}" : ""}',
+        '${a.roleTitle}${a.nim?.isNotEmpty == true ? " â€¢ ${a.nim}" : ""}${a.divisionName?.isNotEmpty == true ? " â€¢ ${a.divisionName}" : ""}',
         style: const TextStyle(fontSize: 11),
       ),
       trailing: canManage
@@ -1113,3 +1113,4 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
     );
   }
 }
+

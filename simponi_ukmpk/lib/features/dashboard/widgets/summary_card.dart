@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -48,7 +48,7 @@ class SummaryCard extends StatelessWidget {
                     const Icon(
                       Icons.chevron_right,
                       size: 18,
-                      color: Color(0xFF999999),
+                      color: AppTheme.deepNavy,
                     ),
                 ],
               ),
@@ -78,7 +78,7 @@ class SummaryCard extends StatelessWidget {
                   subtitle!,
                   style: const TextStyle(
                     fontSize: 10,
-                    color: Color(0xFF777777),
+                    color: AppTheme.deepNavy,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -91,3 +91,4 @@ class SummaryCard extends StatelessWidget {
     );
   }
 }
+

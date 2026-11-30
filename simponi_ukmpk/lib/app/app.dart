@@ -36,7 +36,7 @@ class AuthGate extends StatelessWidget {
 
     if (!auth.isInitialized) {
       return const Scaffold(
-        backgroundColor: AppTheme.warmIvory,
+        backgroundColor: AppTheme.lightGray,
         body: LoadingIndicator(message: 'Memuat sesi SIMPONI...'),
       );
     }

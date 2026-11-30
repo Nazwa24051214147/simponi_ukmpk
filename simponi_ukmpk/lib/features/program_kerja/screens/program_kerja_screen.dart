@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -332,7 +332,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                         const Icon(
                           Icons.calendar_today_outlined,
                           size: 13,
-                          color: Color(0xFF666666),
+                          color: AppTheme.deepNavy,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -341,7 +341,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                               : 'Jadwal belum ditentukan',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF666666),
+                            color: AppTheme.deepNavy,
                           ),
                         ),
                       ],
@@ -353,7 +353,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                           const Icon(
                             Icons.location_on_outlined,
                             size: 13,
-                            color: Color(0xFF666666),
+                            color: AppTheme.deepNavy,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -361,7 +361,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                               p.location!,
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF666666),
+                                color: AppTheme.deepNavy,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -380,7 +380,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                             style: const TextStyle(
                               fontSize: 11,
                               fontStyle: FontStyle.italic,
-                              color: Color(0xFF777777),
+                              color: AppTheme.deepNavy,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -407,3 +407,4 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
     );
   }
 }
+

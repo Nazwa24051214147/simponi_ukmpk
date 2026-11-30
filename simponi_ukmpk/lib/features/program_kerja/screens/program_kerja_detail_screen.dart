@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
@@ -473,7 +473,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                           p.description!,
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF555555),
+                            color: AppTheme.deepNavy,
                             height: 1.4,
                           ),
                         ),
@@ -539,7 +539,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                                       : (isQuotaFull
                                           ? 'Batas kuota peserta (${p.quota}) telah terpenuhi.'
                                           : 'Anda dapat mendaftar sebelum periode berakhir.')),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+                              style: const TextStyle(fontSize: 12, color: AppTheme.lightGray),
                             ),
                           ],
                         ),
@@ -607,7 +607,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                       ),
                       _buildInfoRow(
                         'Status Kuota',
-                        '${p.registrationType} • ${p.quota != null ? "${p.quota} kuota" : "Tanpa batas"}',
+                        '${p.registrationType} â€¢ ${p.quota != null ? "${p.quota} kuota" : "Tanpa batas"}',
                         Icons.how_to_reg_outlined,
                       ),
                       _buildInfoRow(
@@ -772,7 +772,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                                         ),
                                         Text(
                                           part.memberNim.isNotEmpty && part.memberNim != '-'
-                                              ? '${part.memberNim}${part.divisionName != null ? " • ${part.divisionName}" : ""}'
+                                              ? '${part.memberNim}${part.divisionName != null ? " â€¢ ${part.divisionName}" : ""}'
                                               : (part.divisionName ?? 'Anggota'),
                                           style: const TextStyle(fontSize: 11, color: Colors.grey),
                                         ),
@@ -926,7 +926,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
           const SizedBox(width: 12),
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF666666)),
+            style: const TextStyle(fontSize: 13, color: AppTheme.lightGray),
           ),
           const Spacer(),
           Flexible(
@@ -945,3 +945,4 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
     );
   }
 }
+

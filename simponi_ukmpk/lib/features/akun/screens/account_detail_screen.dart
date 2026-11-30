@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -227,7 +227,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                             email,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF666666),
+                              color: AppTheme.deepNavy,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -390,7 +390,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                 child: Text(
                   'Hanya Admin yang memiliki kewenangan mengubah data dan status akun anggota.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
+                  style: TextStyle(fontSize: 12, color: AppTheme.deepNavy),
                 ),
               ),
             ],
@@ -409,7 +409,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF666666)),
+            style: const TextStyle(fontSize: 13, color: AppTheme.deepNavy),
           ),
           Flexible(
             child: Text(
@@ -427,3 +427,4 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     );
   }
 }
+

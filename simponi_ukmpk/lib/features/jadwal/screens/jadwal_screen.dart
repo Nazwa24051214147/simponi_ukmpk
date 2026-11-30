@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
@@ -751,7 +751,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
               const SizedBox(height: 4),
               Text(
                 s.description!,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF555555)),
+                style: const TextStyle(fontSize: 13, color: AppTheme.deepNavy),
               ),
             ],
             const Divider(height: 20),
@@ -785,7 +785,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                   Expanded(
                     child: Text(
                       s.location!,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+                      style: const TextStyle(fontSize: 12, color: AppTheme.deepNavy),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -835,3 +835,4 @@ class _JadwalScreenState extends State<JadwalScreen> {
     );
   }
 }
+

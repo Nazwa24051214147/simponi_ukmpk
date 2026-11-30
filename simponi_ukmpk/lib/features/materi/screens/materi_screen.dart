@@ -276,7 +276,7 @@ class _MateriScreenState extends State<MateriScreen>
                     const SizedBox(height: 4),
                     Text(
                       'Ukuran: ${_formatBytes(pickedFile!.size)}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 11, color: Colors.white70),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -698,6 +698,16 @@ class _MateriScreenState extends State<MateriScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
+
+          // Warna teks dan ikon
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+
+          // Garis indikator tab aktif
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          indicatorSize: TabBarIndicatorSize.tab,
+
           tabs: [
             Tab(
               icon: const Icon(Icons.slideshow_outlined),

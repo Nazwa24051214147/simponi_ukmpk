@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
@@ -288,7 +288,7 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          '${p.divisionName} • ${p.statusLabel}',
+                          '${p.divisionName} â€¢ ${p.statusLabel}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: const Icon(Icons.chevron_right, size: 20),
@@ -339,7 +339,7 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF666666),
+                            color: AppTheme.deepNavy,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -365,3 +365,4 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
     );
   }
 }
+

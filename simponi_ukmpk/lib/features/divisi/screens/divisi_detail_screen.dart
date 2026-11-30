@@ -256,9 +256,7 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                             : 'Belum ada deskripsi untuk divisi ini.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: div.description?.isNotEmpty == true
-                              ? const Color(0xFF555555)
-                              : const Color(0xFF999999),
+                          color: AppTheme.deepNavy,
                           height: 1.4,
                         ),
                       ),
@@ -313,7 +311,7 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          '${item.nim} • ${item.userEmail}',
+                          '${item.nim} â€¢ ${item.userEmail}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: Container(
@@ -397,14 +395,14 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          'NIM: ${item.nim} • Angkatan ${item.generation}',
+                          'NIM: ${item.nim} â€¢ Angkatan ${item.generation}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: Text(
                           item.position,
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF666666),
+                            color: AppTheme.deepNavy,
                           ),
                         ),
                       );
@@ -431,3 +429,4 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
     );
   }
 }
+
