@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DivisionController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProgramController;
 use App\Http\Controllers\Api\CommitteeController;
 use App\Http\Controllers\Api\ScheduleController;
@@ -32,6 +33,11 @@ Route::middleware([
         Route::get('/user', function (\Illuminate\Http\Request $request) {
             return $request->user()->load(['member.division', 'roles']);
         });
+
+        // Foto Profil Pengguna
+        Route::get('/profile/photo', [ProfileController::class, 'showPhoto']);
+        Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
+        Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto']);
 
         // Divisi: Akses baca untuk semua role terautentikasi (Admin, Pengurus, Anggota)
         Route::get('/divisions', [DivisionController::class, 'index']);

@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/models/division_model.dart';
 import '../../../data/services/division_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -176,9 +178,11 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: ResponsiveCenter(
+            maxWidth: 860,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Header Kartu Divisi
               Card(
                 elevation: 2,
@@ -289,18 +293,15 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final item = pengurusList[index];
+                      final currentUserId = auth.user?.id;
                       return ListTile(
-                        leading: CircleAvatar(
+                        leading: UserAvatar(
+                          size: 40,
+                          isCurrentUser: currentUserId != null &&
+                              currentUserId == item.userId,
+                          userId: item.userId,
+                          profilePhotoPath: item.userProfilePhoto,
                           backgroundColor: AppTheme.deepNavy,
-                          child: Text(
-                            item.userName.isNotEmpty
-                                ? item.userName[0].toUpperCase()
-                                : 'P',
-                            style: const TextStyle(
-                              color: AppTheme.warmYellow,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                         ),
                         title: Text(
                           item.userName,
@@ -373,18 +374,15 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final item = staffList[index];
+                      final currentUserId = auth.user?.id;
                       return ListTile(
-                        leading: CircleAvatar(
+                        leading: UserAvatar(
+                          size: 40,
+                          isCurrentUser: currentUserId != null &&
+                              currentUserId == item.userId,
+                          userId: item.userId,
+                          profilePhotoPath: item.userProfilePhoto,
                           backgroundColor: AppTheme.teal,
-                          child: Text(
-                            item.userName.isNotEmpty
-                                ? item.userName[0].toUpperCase()
-                                : 'A',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                         ),
                         title: Text(
                           item.userName,
@@ -423,6 +421,7 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
               ],
               const SizedBox(height: 20),
             ],
+            ),
           ),
         ),
       ),

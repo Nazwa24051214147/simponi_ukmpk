@@ -28,7 +28,16 @@ class QuickMenuGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 500 ? 4 : 3;
+        final crossAxisCount = constraints.maxWidth >= 760
+            ? 5
+            : constraints.maxWidth > 500
+                ? 4
+                : constraints.maxWidth < 310
+                    ? 2
+                    : 3;
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final tileHeight =
+            118.0 + (textScale > 1.0 ? (textScale - 1.0) * 36.0 : 0.0);
 
         return GridView.builder(
           shrinkWrap: true,
@@ -38,7 +47,7 @@ class QuickMenuGrid extends StatelessWidget {
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 0.95,
+            mainAxisExtent: tileHeight,
           ),
           itemBuilder: (context, index) {
             final item = items[index];
@@ -52,7 +61,7 @@ class QuickMenuGrid extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: 12.0,
+                    vertical: 10.0,
                     horizontal: 8.0,
                   ),
                   child: Column(
@@ -71,16 +80,18 @@ class QuickMenuGrid extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        item.title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.deepNavy,
+                      Flexible(
+                        child: Text(
+                          item.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.deepNavy,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

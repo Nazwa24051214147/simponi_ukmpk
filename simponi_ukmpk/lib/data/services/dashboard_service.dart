@@ -49,6 +49,7 @@ class AdminDashboardStats {
           'name': item['name'] ?? '',
           'email': item['email'] ?? '',
           'is_active': item['is_active'] == true || item['is_active'] == 1,
+          'profile_photo': item['profile_photo'],
           'role': roleName,
         });
       }

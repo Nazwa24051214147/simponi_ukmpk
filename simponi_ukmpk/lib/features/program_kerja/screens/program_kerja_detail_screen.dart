@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -402,9 +403,11 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: ResponsiveCenter(
+            maxWidth: 860,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Header Card
               Card(
                 elevation: 2,
@@ -685,14 +688,17 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Daftar Pendaftar Proker',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.deepNavy,
+                            const Expanded(
+                              child: Text(
+                                'Daftar Pendaftar Proker',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.deepNavy,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -910,6 +916,7 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
               ],
               const SizedBox(height: 20),
             ],
+            ),
           ),
         ),
       ),
@@ -924,12 +931,14 @@ class _ProgramKerjaDetailScreenState extends State<ProgramKerjaDetailScreen> {
         children: [
           Icon(icon, size: 18, color: AppTheme.teal),
           const SizedBox(width: 12),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: AppTheme.lightGray),
-          ),
-          const Spacer(),
           Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppTheme.lightGray),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,

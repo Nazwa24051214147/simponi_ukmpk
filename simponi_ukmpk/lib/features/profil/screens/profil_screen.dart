@@ -1,11 +1,11 @@
-﻿
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/profile_photo_service.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -20,7 +20,18 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   void initState() {
     super.initState();
-    ProfilePhotoService.loadPhoto();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final user = context.read<AuthProvider>().user;
+
+      if (user != null) {
+        ProfilePhotoService.loadPhoto(
+          userKey: user.id.toString(),
+        );
+      }
+    });
   }
 
   Future<void> _changePhoto() async {
@@ -183,9 +194,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     final name = user?.name ?? 'Nama Pengguna';
     final email = user?.email ?? '-';
     final role = user?.primaryRole.toUpperCase() ?? '-';
-    final defaultProfilePhoto = role.contains('ADMIN')
-    ? 'assets/images/profil_nazwa.png'
-    : 'assets/images/profil_fitria.png';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF1F4F8),
@@ -200,10 +208,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width >= 600 ? 24 : 16,
+          20,
+          MediaQuery.sizeOf(context).width >= 600 ? 24 : 16,
+          28,
+        ),
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             _buildProfileHeader(
               name: name,
               email: email,
@@ -366,6 +381,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -460,41 +476,16 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     onTap: _showPhotoOptions,
                     child: Stack(
                       children: [
-                        ValueListenableBuilder<Uint8List?>(
-                          valueListenable:
-                              ProfilePhotoService.photoBytes,
-                          builder: (context, bytes, child) {
-                            return Container(
-                              width: 88,
-                              height: 88,
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white70,
-                                  width: 2,
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: Image(
-                                  image: ProfilePhotoService.getImageProvider(
-                                    fallbackAsset: role.toUpperCase().contains('ADMIN')
-                                        ? 'assets/images/profil_nazwa.png'
-                                        : 'assets/images/profil_fitria.png',
-                                  ),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) {
-                                    return const Icon(
-                                      Icons.person,
-                                      size: 42,
-                                      color: AppTheme.teal,
-                                    );
-                                  },
-                                ),
-                              ),
-                            );
-                          },
+                        UserAvatar(
+                          size: MediaQuery.sizeOf(context).width < 360 ? 72 : 88,
+                          isCurrentUser: true,
+                          userId: context.read<AuthProvider>().user?.id,
+                          profilePhotoPath:
+                              context.read<AuthProvider>().user?.profilePhoto,
+                          padding: 4,
+                          backgroundColor: Colors.white,
+                          borderColor: Colors.white70,
+                          borderWidth: 2,
                         ),
                         Positioned(
                           right: 0,

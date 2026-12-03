@@ -6,6 +6,7 @@ class UserModel {
   final String email;
   final bool isActive;
   final bool mustChangePassword;
+  final String? profilePhoto;
   final List<String> roles;
   final MemberModel? member;
 
@@ -15,6 +16,7 @@ class UserModel {
     required this.email,
     required this.isActive,
     required this.mustChangePassword,
+    this.profilePhoto,
     required this.roles,
     this.member,
   });
@@ -40,6 +42,7 @@ class UserModel {
       isActive: json['is_active'] == true || json['is_active'] == 1,
       mustChangePassword: json['must_change_password'] == true ||
           json['must_change_password'] == 1,
+      profilePhoto: json['profile_photo']?.toString(),
       roles: (json['roles'] as List<dynamic>? ?? [])
           .map((role) {
             if (role is Map<String, dynamic>) {
@@ -62,6 +65,7 @@ class UserModel {
       'email': email,
       'is_active': isActive,
       'must_change_password': mustChangePassword,
+      'profile_photo': profilePhoto,
       'roles': roles,
       'member': member?.toJson(),
     };

@@ -1,9 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/services/account_service.dart';
 
 class DivisionOption {
@@ -159,7 +160,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               children: [
                 Icon(Icons.check_circle, color: Colors.green),
                 SizedBox(width: 8),
-                Text('Akun Berhasil Dibuat'),
+                Expanded(child: Text('Akun Berhasil Dibuat')),
               ],
             ),
             content: Column(
@@ -250,11 +251,13 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Card(
                 elevation: 1,
                 shape: RoundedRectangleBorder(
@@ -296,6 +299,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                       const SizedBox(height: 14),
                       DropdownButtonFormField<String>(
                         initialValue: _selectedRole,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Role Aplikasi',
                           prefixIcon: Icon(Icons.security_outlined),
@@ -303,15 +307,24 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                         items: const [
                           DropdownMenuItem(
                             value: 'anggota',
-                            child: Text('Anggota (Staff / Anggota UKMPK)'),
+                            child: Text(
+                              'Anggota (Staff / Anggota UKMPK)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'pengurus',
-                            child: Text('Pengurus (Kadiv / Wakadiv)'),
+                            child: Text(
+                              'Pengurus (Kadiv / Wakadiv)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'admin',
-                            child: Text('Admin (Ketum / Waketum)'),
+                            child: Text(
+                              'Admin (Ketum / Waketum)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                         onChanged: (val) {
@@ -356,6 +369,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                       const SizedBox(height: 14),
                       DropdownButtonFormField<int>(
                         initialValue: _selectedDivisionId,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Divisi',
                           prefixIcon: Icon(Icons.apartment_outlined),
@@ -381,40 +395,55 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                         validator: (val) => Validators.validateRequired(val, 'Jabatan'),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _generationController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Angkatan',
-                                hintText: '2024',
-                                prefixIcon: Icon(Icons.calendar_today_outlined),
-                              ),
-                              validator: (val) => Validators.validateRequired(val, 'Angkatan'),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final generationField = TextFormField(
+                            controller: _generationController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Angkatan',
+                              hintText: '2024',
+                              prefixIcon: Icon(Icons.calendar_today_outlined),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedStatus,
-                              decoration: const InputDecoration(
-                                labelText: 'Status',
-                                prefixIcon: Icon(Icons.check_circle_outline),
-                              ),
-                              items: const [
-                                DropdownMenuItem(value: 'Active', child: Text('Active')),
-                                DropdownMenuItem(value: 'Inactive', child: Text('Inactive')),
+                            validator: (val) =>
+                                Validators.validateRequired(val, 'Angkatan'),
+                          );
+                          final statusField = DropdownButtonFormField<String>(
+                            initialValue: _selectedStatus,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Status',
+                              prefixIcon: Icon(Icons.check_circle_outline),
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 'Active', child: Text('Active')),
+                              DropdownMenuItem(value: 'Inactive', child: Text('Inactive')),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() => _selectedStatus = val);
+                              }
+                            },
+                          );
+
+                          if (constraints.maxWidth < 400) {
+                            return Column(
+                              children: [
+                                generationField,
+                                const SizedBox(height: 14),
+                                statusField,
                               ],
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() => _selectedStatus = val);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(child: generationField),
+                              const SizedBox(width: 12),
+                              Expanded(child: statusField),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
@@ -454,6 +483,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/division_model.dart';
 import '../../../data/services/division_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -87,36 +88,39 @@ class _DivisiScreenState extends State<DivisiScreen> {
               label: const Text('Tambah Divisi'),
             )
           : null,
-      body: Column(
-        children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (val) => _fetchDivisions(val),
-              decoration: InputDecoration(
-                hintText: 'Cari divisi UKMPK...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _fetchDivisions();
-                        },
-                      )
-                    : null,
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: Column(
+          children: [
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (val) => _fetchDivisions(val),
+                decoration: InputDecoration(
+                  hintText: 'Cari divisi UKMPK...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            _fetchDivisions();
+                          },
+                        )
+                      : null,
+                ),
               ),
             ),
-          ),
 
-          // Content
-          Expanded(
-            child: _buildContent(),
-          ),
-        ],
+            // Content
+            Expanded(
+              child: _buildContent(),
+            ),
+          ],
+        ),
       ),
     );
   }

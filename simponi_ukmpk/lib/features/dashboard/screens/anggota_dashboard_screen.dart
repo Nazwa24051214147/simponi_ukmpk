@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -158,10 +159,14 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          padding: EdgeInsets.all(
+            MediaQuery.sizeOf(context).width >= 600 ? 24.0 : 16.0,
+          ),
+          child: ResponsiveCenter(
+            maxWidth: 1000,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Header Profil Anggota
               DashboardHeader(
                 user: user,
@@ -174,64 +179,70 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
 
               // Status Keanggotaan & Proker
               const SectionTitle(title: 'Ringkasan Anggota'),
-              Row(
-                children: [
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Program Kerja',
-                      value: _isLoadingPrograms
-                          ? '...'
-                          : '${_allPrograms.length}',
-                      icon: Icons.assignment_outlined,
-                      color: AppTheme.deepNavy,
-                      subtitle: 'Seluruh UKMPK',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.programKerja),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Program Kerja',
+                        value: _isLoadingPrograms
+                            ? '...'
+                            : '${_allPrograms.length}',
+                        icon: Icons.assignment_outlined,
+                        color: AppTheme.deepNavy,
+                        subtitle: 'Seluruh UKMPK',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.programKerja),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Proker Diikuti',
-                      value: _isLoadingPrograms
-                          ? '...'
-                          : '${registeredPrograms.length}',
-                      icon: Icons.how_to_reg_outlined,
-                      color: AppTheme.teal,
-                      subtitle: 'Peserta aktif',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.programKerja),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Proker Diikuti',
+                        value: _isLoadingPrograms
+                            ? '...'
+                            : '${registeredPrograms.length}',
+                        icon: Icons.how_to_reg_outlined,
+                        color: AppTheme.teal,
+                        subtitle: 'Peserta aktif',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.programKerja),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Divisi Saya',
-                      value: divisionName,
-                      icon: Icons.apartment_outlined,
-                      color: AppTheme.deepNavy,
-                      subtitle: member?.position ?? 'Staff',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.divisi),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Divisi Saya',
+                        value: divisionName,
+                        icon: Icons.apartment_outlined,
+                        color: AppTheme.deepNavy,
+                        subtitle: member?.position ?? 'Staff',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.divisi),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Status Akun',
-                      value: member?.status ?? 'Active',
-                      icon: Icons.verified_user_outlined,
-                      color: AppTheme.teal,
-                      subtitle: 'UKMPK UNESA',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.profil),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Status Akun',
+                        value: member?.status ?? 'Active',
+                        icon: Icons.verified_user_outlined,
+                        color: AppTheme.teal,
+                        subtitle: 'UKMPK UNESA',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.profil),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -359,6 +370,7 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
               ],
               const SizedBox(height: 20),
             ],
+            ),
           ),
         ),
       ),

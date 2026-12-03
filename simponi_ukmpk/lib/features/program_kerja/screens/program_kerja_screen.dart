@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../akun/screens/account_form_screen.dart'; // contains kDivisions
@@ -110,8 +111,10 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
               label: const Text('Tambah Proker'),
             )
           : null,
-      body: Column(
-        children: [
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: Column(
+          children: [
           // Filter & Search Bar
           Padding(
             padding: const EdgeInsets.all(16.0),
@@ -145,6 +148,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                       flex: 4,
                       child: DropdownButtonFormField<int?>(
                         initialValue: _selectedDivisionId,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           isDense: true,
                           contentPadding:
@@ -159,7 +163,11 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                           ...kDivisions.map((div) {
                             return DropdownMenuItem<int?>(
                               value: div.id,
-                              child: Text(div.name, style: const TextStyle(fontSize: 12)),
+                              child: Text(
+                                div.name,
+                                style: const TextStyle(fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             );
                           }),
                         ],
@@ -213,6 +221,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
             child: _buildContent(),
           ),
         ],
+        ),
       ),
     );
   }

@@ -49,8 +49,8 @@ class _LoginScreenState extends State<LoginScreen> {
           AppRoutes.changePassword,
         );
       } else {
-        final role = authProvider.user?.primaryRole ??
-            AppConstants.roleAnggota;
+        final role =
+            authProvider.user?.primaryRole ?? AppConstants.roleAnggota;
 
         Navigator.of(context).pushReplacementNamed(
           AppRoutes.dashboardForRole(role),
@@ -79,36 +79,91 @@ class _LoginScreenState extends State<LoginScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final screenWidth = constraints.maxWidth;
+            final viewportHeight = (MediaQuery.sizeOf(context).height -
+                    MediaQuery.paddingOf(context).vertical)
+                .clamp(520.0, 1400.0);
+
             final isWide = screenWidth > 700;
+            final isDesktop = screenWidth >= 900;
+            final isNarrow = screenWidth < 360;
+            final isCompact = viewportHeight < 750;
+            final isVeryCompact = viewportHeight < 650;
+
+            final headerMinHeight = (viewportHeight *
+                    (isVeryCompact ? 0.20 : (isWide ? 0.25 : 0.22)))
+                .clamp(162.0, 250.0);
+
+            final footerHeight = (viewportHeight *
+                    (isVeryCompact ? 0.17 : (isWide ? 0.24 : 0.22)))
+                .clamp(140.0, 240.0);
+
+            if (isDesktop) {
+              return _buildDesktopLayout(
+                authProvider: authProvider,
+                constraints: constraints,
+                screenWidth: screenWidth,
+                viewportHeight: viewportHeight,
+                isCompact: isCompact,
+                isVeryCompact: isVeryCompact,
+              );
+            }
 
             return SingleChildScrollView(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1000),
-                  child: Column(
-                    children: [
-                      // HEADER: FOTO GEDUNG UNESA
-                      _buildHeader(
-                        screenWidth: screenWidth,
-                        isWide: isWide,
-                      ),
-
-                      // LOGIN CARD
-                      Transform.translate(
-                        offset: const Offset(0, -5),
-                        child: _buildLoginCard(
-                          authProvider,
-                          isWide,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // HEADER
+                        _buildHeader(
+                          screenWidth: screenWidth,
+                          isWide: isWide,
+                          isNarrow: isNarrow,
+                          headerMinHeight: headerMinHeight,
+                          isCompact: isCompact,
+                          isVeryCompact: isVeryCompact,
                         ),
-                      ),
 
-                      // INFORMASI AKUN
-                      _buildInformation(),
+                        // FORM LOGIN (sedikit dinaikkan mendekati header)
+                        Transform.translate(
+                          offset: Offset(0, isVeryCompact ? -4 : -14),
+                          child: Center(
+                            child: _buildLoginCard(
+                              authProvider,
+                              isWide,
+                              isNarrow,
+                              isCompact,
+                              isVeryCompact,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
 
-                      // ILUSTRASI BAGIAN BAWAH
-                      _buildFooterIllustration(),
-                    ],
-                  ),
+                    // INFORMASI AKUN + ILUSTRASI FOOTER
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: isWide ? 560 : 480,
+                          ),
+                          child: _buildInformation(isCompact, isNarrow),
+                        ),
+                        SizedBox(
+                          height: footerHeight,
+                          width: double.infinity,
+                          child: _buildFooterIllustration(isWide),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             );
@@ -118,315 +173,113 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildHeader({
+  // LAYOUT DESKTOP PROPORSIONAL
+  Widget _buildDesktopLayout({
+    required AuthProvider authProvider,
+    required BoxConstraints constraints,
     required double screenWidth,
-    required bool isWide,
+    required double viewportHeight,
+    required bool isCompact,
+    required bool isVeryCompact,
   }) {
-    final headerHeight = isWide ? 570.0 : screenWidth * 0.76;
+    final waveHeight = 56.0;
+    final headerMinHeight = (viewportHeight * 0.32).clamp(205.0, 295.0);
+    final illustrationHeight = (viewportHeight * 0.36).clamp(200.0, 320.0);
 
-    return SizedBox(
-      height: headerHeight,
-      width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Foto gedung UNESA
-          Image.asset(
-            'assets/images/gambar_unesa.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.topRight,
-            errorBuilder: (_, __, ___) =>
-                Container(color: const Color(0xFFDCEBFA)),
-          ),
-
-          // Efek fade agar teks terbaca
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xFFF3F8FF),
-                  Color(0xE6F3F8FF),
-                  Color(0x70F3F8FF),
-                  Color(0x15F3F8FF),
-                ],
-                stops: [0.0, 0.38, 0.72, 1.0],
-              ),
-            ),
-          ),
-
-          // Fade bagian bawah
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Color(0xFFF0F6FF),
-                ],
-                stops: [0.65, 1.0],
-              ),
-            ),
-          ),
-
-          // Identitas SIMPONI
-          Positioned(
-            left: isWide ? 60 : 28,
-            right: isWide ? 60 : 28,
-            top: headerHeight * 0.22,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: isWide ? 150 : 112,
-                  height: isWide ? 150 : 112,
-                  padding: const EdgeInsets.all(5),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Image.asset(
-                    'assets/images/logo_ukmpk.png',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                SizedBox(height: isWide ? 28 : 18),
-                Text(
-                  AppConstants.appName,
-                  style: TextStyle(
-                    color: AppTheme.deepNavy,
-                    fontSize: isWide ? 42 : 29,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  AppConstants.appTagline,
-                  style: TextStyle(
-                    color: AppTheme.teal,
-                    fontSize: isWide ? 22 : 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  AppConstants.appMotto,
-                  style: TextStyle(
-                    color: AppTheme.deepNavy,
-                    fontSize: isWide ? 25 : 20,
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Container(
-                  margin: const EdgeInsets.only(left: 85, top: 5),
-                  width: 100,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF4B900),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Lengkungan navy-teal
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: SizedBox(
-              height: isWide ? 110 : 75,
-              child: CustomPaint(
-                painter: _HeaderWavePainter(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLoginCard(
-    AuthProvider authProvider,
-    bool isWide,
-  ) {
-    return Container(
-      width: double.infinity,
-      margin: EdgeInsets.symmetric(
-        horizontal: isWide ? 100 : 36,
-      ),
-      padding: EdgeInsets.all(isWide ? 36 : 26),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.96),
-        borderRadius: BorderRadius.circular(34),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF174A78).withOpacity(0.13),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'Selamat Datang!',
-                    style: TextStyle(
-                      color: AppTheme.deepNavy,
-                      fontSize: isWide ? 36 : 27,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '👋',
-                  style: TextStyle(fontSize: isWide ? 38 : 32),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Silakan masuk untuk mengakses SIMPONI UKMPK.',
-              style: TextStyle(
-                color: const Color(0xFF737783),
-                fontSize: isWide ? 20 : 17,
-                height: 1.4,
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: waveHeight,
+              child: CustomPaint(
+                painter: _FooterWavePainter(),
               ),
             ),
-            const SizedBox(height: 30),
-
-            // EMAIL
-            _buildInputField(
-              controller: _emailController,
-              hint: 'Email',
-              icon: Icons.mail_outline,
-              validator: Validators.validateEmail,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-            ),
-
-            const SizedBox(height: 20),
-
-            // PASSWORD
-            _buildInputField(
-              controller: _passwordController,
-              hint: 'Password',
-              icon: Icons.lock_outline,
-              validator: Validators.validatePassword,
-              obscureText: _obscurePassword,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _handleLogin(),
-              suffix: IconButton(
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: const Color(0xFF737783),
-                  size: 28,
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 1280,
+                  minHeight: constraints.maxHeight,
                 ),
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-            // INGAT SAYA DAN LUPA PASSWORD
-            Row(
-              children: [
-                Checkbox(
-                  value: _rememberMe,
-                  activeColor: AppTheme.teal,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    40,
+                    24,
+                    40,
+                    waveHeight + 12,
                   ),
-                  onChanged: (value) {
-                    setState(() {
-                      _rememberMe = value ?? false;
-                    });
-                  },
-                ),
-                const Expanded(
-                  child: Text(
-                    'Ingat saya',
-                    style: TextStyle(
-                      color: AppTheme.deepNavy,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Silakan hubungi admin UKMPK untuk bantuan reset password.',
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // KIRI: HEADER IDENTITAS + ILUSTRASI UKMPK UTUH
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: _buildHeader(
+                                screenWidth: screenWidth * 0.5,
+                                isWide: true,
+                                isNarrow: false,
+                                headerMinHeight: headerMinHeight,
+                                isCompact: isCompact,
+                                isVeryCompact: isVeryCompact,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: illustrationHeight,
+                              child: Image.asset(
+                                'assets/images/ilustrasi_ukmpk.png',
+                                width: double.infinity,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomCenter,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
-                  child: const Text(
-                    'Lupa Password? →',
-                    style: TextStyle(
-                      color: AppTheme.teal,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
 
-            const SizedBox(height: 18),
+                      const SizedBox(width: 40),
 
-            // TOMBOL MASUK
-            SizedBox(
-              height: isWide ? 76 : 62,
-              child: ElevatedButton(
-                onPressed:
-                    authProvider.isLoading ? null : _handleLogin,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.deepNavy,
-                  foregroundColor: Colors.white,
-                  elevation: 6,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                ),
-                child: authProvider.isLoading
-                    ? const CircularProgressIndicator(
-                        color: Colors.white,
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Text(
-                            'Masuk',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      // KANAN: FORM LOGIN + INFORMASI AKUN (SEDIKIT DINAIKKAN)
+                      Expanded(
+                        flex: 5,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildLoginCard(
+                                authProvider,
+                                true,
+                                false,
+                                isCompact,
+                                isVeryCompact,
+                              ),
+                              const SizedBox(height: 10),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 560),
+                                child: _buildInformation(isCompact, false),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 18),
-                          Icon(Icons.arrow_forward, size: 30),
-                        ],
+                        ),
                       ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -435,11 +288,423 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  // HEADER SIMPONI
+  Widget _buildHeader({
+    required double screenWidth,
+    required bool isWide,
+    required bool isNarrow,
+    required double headerMinHeight,
+    required bool isCompact,
+    required bool isVeryCompact,
+  }) {
+    final logoSize = isVeryCompact
+        ? 54.0
+        : (isCompact ? 62.0 : (isWide ? 86.0 : 72.0));
+    final waveHeight = isWide ? 58.0 : (isVeryCompact ? 34.0 : 42.0);
+    final topPadding = isVeryCompact ? 10.0 : (isCompact ? 14.0 : 18.0);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: headerMinHeight),
+      child: SizedBox(
+        width: double.infinity,
+        child: Stack(
+          children: [
+            // Foto gedung UNESA
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/gambar_unesa.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.topRight,
+                errorBuilder: (_, _, _) =>
+                    Container(color: const Color(0xFFDCEBFA)),
+              ),
+            ),
+
+            // Efek fade agar teks terbaca
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0xFFF3F8FF),
+                      Color(0xE6F3F8FF),
+                      Color(0x70F3F8FF),
+                      Color(0x15F3F8FF),
+                    ],
+                    stops: [0.0, 0.38, 0.72, 1.0],
+                  ),
+                ),
+              ),
+            ),
+
+            // Fade bagian bawah
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Color(0xFFF0F6FF),
+                    ],
+                    stops: [0.65, 1.0],
+                  ),
+                ),
+              ),
+            ),
+
+            // Identitas SIMPONI (flow child agar tidak terpotong di layar kecil)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                isWide ? 60 : (isNarrow ? 20 : 28),
+                topPadding,
+                20,
+                waveHeight + 8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: logoSize,
+                    height: logoSize,
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Image.asset(
+                      'assets/images/logo_ukmpk.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+
+                  SizedBox(height: isCompact ? 5 : 10),
+
+                  Text(
+                    AppConstants.appName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.deepNavy,
+                      fontSize: isWide ? 28 : (isNarrow ? 20 : 22),
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+
+                  const SizedBox(height: 3),
+
+                  Text(
+                    AppConstants.appTagline,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.teal,
+                      fontSize: isWide ? 15 : (isNarrow ? 12 : 13),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  SizedBox(height: isCompact ? 2 : 5),
+
+                  Text(
+                    AppConstants.appMotto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.deepNavy,
+                      fontSize: isWide ? 17 : (isNarrow ? 13 : 14),
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  Container(
+                    margin: const EdgeInsets.only(left: 55, top: 4),
+                    width: 75,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4B900),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Lengkungan navy-teal
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: SizedBox(
+                height: waveHeight,
+                child: CustomPaint(
+                  painter: _HeaderWavePainter(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // KARTU LOGIN
+  Widget _buildLoginCard(
+    AuthProvider authProvider,
+    bool isWide,
+    bool isNarrow,
+    bool isCompact,
+    bool isVeryCompact,
+  ) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: isWide ? 560 : 480,
+      ),
+      child: Container(
+        width: double.infinity,
+        margin: EdgeInsets.symmetric(
+          horizontal: isNarrow ? 16 : 24,
+          vertical: 4,
+        ),
+        padding: EdgeInsets.all(
+          isVeryCompact ? 14 : (isCompact ? 18 : (isWide ? 28 : 22)),
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF174A78).withValues(alpha: 0.13),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // JUDUL
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      'Selamat Datang!',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.deepNavy,
+                        fontSize: isWide ? 30 : 23,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '👋',
+                    style: TextStyle(
+                      fontSize: isWide ? 30 : 25,
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: isCompact ? 6 : 10),
+
+              // DESKRIPSI
+              Text(
+                'Silakan masuk untuk mengakses SIMPONI UKMPK.',
+                style: TextStyle(
+                  color: const Color(0xFF737783),
+                  fontSize: isWide ? 16 : 13,
+                  height: 1.3,
+                ),
+              ),
+
+              SizedBox(height: isCompact ? 12 : 20),
+
+              // EMAIL
+              _buildInputField(
+                controller: _emailController,
+                hint: 'Email',
+                icon: Icons.mail_outline,
+                validator: Validators.validateEmail,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                isCompact: isCompact,
+              ),
+
+              SizedBox(height: isCompact ? 10 : 14),
+
+              // PASSWORD
+              _buildInputField(
+                controller: _passwordController,
+                hint: 'Password',
+                icon: Icons.lock_outline,
+                validator: Validators.validatePassword,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _handleLogin(),
+                isCompact: isCompact,
+                suffix: IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: const Color(0xFF737783),
+                    size: 22,
+                  ),
+                ),
+              ),
+
+              SizedBox(height: isCompact ? 6 : 12),
+
+              // INGAT SAYA DAN LUPA PASSWORD
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 32,
+                        child: Checkbox(
+                          value: _rememberMe,
+                          activeColor: AppTheme.teal,
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              _rememberMe = value ?? false;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Text(
+                        'Ingat saya',
+                        style: TextStyle(
+                          color: AppTheme.deepNavy,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize:
+                          MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Silakan hubungi admin UKMPK untuk bantuan reset password.',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Lupa Password? →',
+                      style: TextStyle(
+                        color: AppTheme.teal,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: isCompact ? 6 : 12),
+
+              // TOMBOL MASUK
+              SizedBox(
+                height: isVeryCompact ? 42 : (isCompact ? 48 : 56),
+                child: ElevatedButton(
+                  onPressed:
+                      authProvider.isLoading ? null : _handleLogin,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.deepNavy,
+                    foregroundColor: Colors.white,
+                    elevation: 6,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: authProvider.isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Text(
+                              'Masuk',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(width: 14),
+                            Icon(
+                              Icons.arrow_forward,
+                              size: 23,
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // INPUT EMAIL DAN PASSWORD
   Widget _buildInputField({
     required TextEditingController controller,
     required String hint,
     required IconData icon,
     required String? Function(String?) validator,
+    bool isCompact = false,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
     bool obscureText = false,
@@ -454,49 +719,54 @@ class _LoginScreenState extends State<LoginScreen> {
       obscureText: obscureText,
       onFieldSubmitted: onSubmitted,
       style: const TextStyle(
-        fontSize: 19,
+        fontSize: 15,
         color: AppTheme.deepNavy,
       ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
           color: Color(0xFF858A96),
-          fontSize: 20,
+          fontSize: 15,
         ),
         prefixIcon: Icon(
           icon,
           color: AppTheme.teal,
-          size: 34,
+          size: 24,
+        ),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 44,
+          minHeight: 44,
         ),
         suffixIcon: suffix,
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 22,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isCompact ? 10 : 13,
         ),
+        isDense: true,
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(
             color: Color(0xFFD6DFEC),
-            width: 1.8,
+            width: 1.5,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(
             color: AppTheme.teal,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(
             color: Colors.redAccent,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(
             color: Colors.redAccent,
             width: 2,
@@ -506,73 +776,83 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildInformation() {
+  // INFORMASI AKUN
+  Widget _buildInformation(bool isCompact, bool isNarrow) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(36, 32, 36, 12),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 20,
+      margin: EdgeInsets.fromLTRB(isNarrow ? 16 : 24, 4, isNarrow ? 16 : 24, 0),
+      padding: EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: isCompact ? 8 : 12,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFFDDEBFA).withOpacity(0.85),
-        borderRadius: BorderRadius.circular(32),
+        color: const Color(0xFFDDEBFA).withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            radius: 22,
-            backgroundColor: Color(0xFF0873B5),
-            child: Icon(
-              Icons.info_outline,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 18),
-          Container(
-            width: 3,
-            height: 55,
-            color: AppTheme.deepNavy,
-          ),
-          const SizedBox(width: 18),
-          const Expanded(
-            child: Text(
-              'Akun dibuat oleh Admin UKMPK.\n'
-              'Jika belum memiliki akun, hubungi pengurus organisasi.',
-              style: TextStyle(
-                color: AppTheme.deepNavy,
-                fontSize: 15,
-                height: 1.5,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            const CircleAvatar(
+              radius: 18,
+              backgroundColor: Color(0xFF0873B5),
+              child: Icon(
+                Icons.info_outline,
+                color: Colors.white,
+                size: 22,
               ),
             ),
-          ),
-        ],
+
+            const SizedBox(width: 12),
+
+            Container(
+              width: 2,
+              color: AppTheme.deepNavy,
+            ),
+
+            const SizedBox(width: 12),
+
+            const Expanded(
+              child: Text(
+                'Akun dibuat oleh Admin UKMPK.\n'
+                'Jika belum memiliki akun, hubungi pengurus organisasi.',
+                style: TextStyle(
+                  color: AppTheme.deepNavy,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  // ILUSTRASI BAGIAN BAWAH
+  Widget _buildFooterIllustration(bool isWide) {
+    final waveHeight = isWide ? 52.0 : 38.0;
 
-  Widget _buildFooterIllustration() {
-    return SizedBox(
-      height: MediaQuery.of(context).size.width * 0.50,
-      width: double.infinity,
+    return SizedBox.expand(
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
           Positioned.fill(
+            bottom: waveHeight * 0.22,
             child: Image.asset(
               'assets/images/ilustrasi_ukmpk.png',
-              fit: BoxFit.fitWidth,
+              width: double.infinity,
+              height: double.infinity,
+              fit: isWide ? BoxFit.contain : BoxFit.fitWidth,
               alignment: Alignment.bottomCenter,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (_, _, _) =>
                   const SizedBox.shrink(),
             ),
           ),
+
           Positioned(
             bottom: 0,
             left: 0,
             right: 0,
-            height: 65,
+            height: waveHeight,
             child: CustomPaint(
               painter: _FooterWavePainter(),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/user_model.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/profile_photo_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
@@ -28,6 +29,9 @@ class AuthProvider extends ChangeNotifier {
       if (user != null) {
         _user = user;
         _mustChangePassword = user.mustChangePassword;
+        await ProfilePhotoService.loadPhoto(
+        userKey: user.email,
+  );
       }
     } catch (_) {
       _user = null;
@@ -46,6 +50,9 @@ class AuthProvider extends ChangeNotifier {
       final result = await _authService.login(email, password);
       _user = result['user'] as UserModel;
       _mustChangePassword = result['must_change_password'] as bool;
+      await ProfilePhotoService.loadPhoto(
+      userKey: _user!.email,
+    );
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
@@ -94,6 +101,7 @@ class AuthProvider extends ChangeNotifier {
       _errorMessage = null;
       _isLoading = false;
       notifyListeners();
+      ProfilePhotoService.clearCurrentPhoto();
     }
   }
 

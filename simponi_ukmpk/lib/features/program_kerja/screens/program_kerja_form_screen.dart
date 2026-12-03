@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/account_service.dart';
 import '../../../data/services/program_service.dart';
@@ -331,11 +332,13 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Card(
                 elevation: 1,
                 shape: RoundedRectangleBorder(
@@ -373,6 +376,7 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                       // Divisi Penyelenggara
                       DropdownButtonFormField<int>(
                         initialValue: _selectedDivisionId,
+                        isExpanded: true,
                         decoration: InputDecoration(
                           labelText: 'Divisi Penyelenggara',
                           prefixIcon: const Icon(Icons.apartment_outlined),
@@ -444,6 +448,7 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                       // Status Pelaksanaan
                       DropdownButtonFormField<String>(
                         initialValue: _selectedStatus,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Status Pelaksanaan',
                           prefixIcon: Icon(Icons.flag_outlined),
@@ -503,48 +508,61 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                       const SizedBox(height: 16),
 
                       // Tanggal Pelaksanaan (Mulai & Selesai)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => _pickDate(isStart: true),
-                              child: InputDecorator(
-                                decoration: const InputDecoration(
-                                  labelText: 'Tanggal Mulai',
-                                  prefixIcon: Icon(Icons.date_range_outlined),
-                                ),
-                                child: Text(
-                                  _formatDate(_startDate),
-                                  style: TextStyle(
-                                    color: _startDate != null
-                                        ? AppTheme.deepNavy
-                                        : Colors.grey,
-                                  ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final startPicker = InkWell(
+                            onTap: () => _pickDate(isStart: true),
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Tanggal Mulai',
+                                prefixIcon: Icon(Icons.date_range_outlined),
+                              ),
+                              child: Text(
+                                _formatDate(_startDate),
+                                style: TextStyle(
+                                  color: _startDate != null
+                                      ? AppTheme.deepNavy
+                                      : Colors.grey,
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => _pickDate(isStart: false),
-                              child: InputDecorator(
-                                decoration: const InputDecoration(
-                                  labelText: 'Tanggal Selesai',
-                                  prefixIcon: Icon(Icons.event_outlined),
-                                ),
-                                child: Text(
-                                  _formatDate(_endDate),
-                                  style: TextStyle(
-                                    color: _endDate != null
-                                        ? AppTheme.deepNavy
-                                        : Colors.grey,
-                                  ),
+                          );
+                          final endPicker = InkWell(
+                            onTap: () => _pickDate(isStart: false),
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Tanggal Selesai',
+                                prefixIcon: Icon(Icons.event_outlined),
+                              ),
+                              child: Text(
+                                _formatDate(_endDate),
+                                style: TextStyle(
+                                  color: _endDate != null
+                                      ? AppTheme.deepNavy
+                                      : Colors.grey,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          );
+
+                          if (constraints.maxWidth < 430) {
+                            return Column(
+                              children: [
+                                startPicker,
+                                const SizedBox(height: 14),
+                                endPicker,
+                              ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(child: startPicker),
+                              const SizedBox(width: 12),
+                              Expanded(child: endPicker),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 14),
 
@@ -560,41 +578,55 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                       const SizedBox(height: 14),
 
                       // Jenis Pendaftaran & Kuota
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedRegType,
-                              decoration: const InputDecoration(
-                                labelText: 'Jenis Pendaftaran',
-                                prefixIcon: Icon(Icons.how_to_reg_outlined),
-                              ),
-                              items: const [
-                                DropdownMenuItem(value: 'Internal', child: Text('Internal')),
-                                DropdownMenuItem(value: 'Open', child: Text('Terbuka (Open)')),
-                                DropdownMenuItem(value: 'Public', child: Text('Publik / Umum')),
-                                DropdownMenuItem(value: 'Closed', child: Text('Ditutup')),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final regTypeField = DropdownButtonFormField<String>(
+                            initialValue: _selectedRegType,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Jenis Pendaftaran',
+                              prefixIcon: Icon(Icons.how_to_reg_outlined),
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 'Internal', child: Text('Internal')),
+                              DropdownMenuItem(value: 'Open', child: Text('Terbuka (Open)')),
+                              DropdownMenuItem(value: 'Public', child: Text('Publik / Umum')),
+                              DropdownMenuItem(value: 'Closed', child: Text('Ditutup')),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() => _selectedRegType = val);
+                              }
+                            },
+                          );
+                          final quotaField = TextFormField(
+                            controller: _quotaController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Kuota Peserta (Opsional)',
+                              hintText: 'Misal: 50',
+                              prefixIcon: Icon(Icons.people_alt_outlined),
+                            ),
+                          );
+
+                          if (constraints.maxWidth < 450) {
+                            return Column(
+                              children: [
+                                regTypeField,
+                                const SizedBox(height: 14),
+                                quotaField,
                               ],
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() => _selectedRegType = val);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _quotaController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Kuota Peserta (Opsional)',
-                                hintText: 'Misal: 50',
-                                prefixIcon: Icon(Icons.people_alt_outlined),
-                              ),
-                            ),
-                          ),
-                        ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(child: regTypeField),
+                              const SizedBox(width: 12),
+                              Expanded(child: quotaField),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 14),
 
@@ -637,6 +669,7 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

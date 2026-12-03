@@ -1,9 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/committee_model.dart';
 import '../../../data/models/program_model.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -544,8 +545,10 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                     icon: Icons.assignment_outlined,
                   ),
                 )
-              : Column(
-                  children: [
+              : ResponsiveCenter(
+                  maxWidth: 1000,
+                  child: Column(
+                    children: [
                     // Program Selector Dropdown Card
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -732,12 +735,14 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                             Row(
                                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                               children: [
-                                                const Text(
-                                                  'Penugasan Umum & Khusus',
-                                                  style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: AppTheme.deepNavy,
+                                                const Expanded(
+                                                  child: Text(
+                                                    'Penugasan Umum & Khusus',
+                                                    style: TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: AppTheme.deepNavy,
+                                                    ),
                                                   ),
                                                 ),
                                                 if (canManage)
@@ -780,6 +785,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                     ),
                     ),
                   ],
+                  ),
                 ),
     );
   }
@@ -798,15 +804,17 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
               children: [
                 const Icon(Icons.shield_outlined, color: AppTheme.teal, size: 20),
                 const SizedBox(width: 8),
-                const Text(
-                  'Struktur Pimpinan Kepanitiaan',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.deepNavy,
+                const Expanded(
+                  child: Text(
+                    'Struktur Pimpinan Kepanitiaan',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.deepNavy,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(

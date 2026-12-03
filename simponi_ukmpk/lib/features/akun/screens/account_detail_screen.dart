@@ -1,9 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/account_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'account_form_screen.dart';
@@ -186,9 +188,11 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Kartu Ringkasan Atas
             Card(
               elevation: 2,
@@ -197,17 +201,14 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                 padding: const EdgeInsets.all(18.0),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 32,
+                    UserAvatar(
+                      size: 64,
+                      isCurrentUser: isOwnAccount,
+                      userId: acc['id'] is int
+                          ? acc['id'] as int
+                          : int.tryParse(acc['id']?.toString() ?? ''),
+                      profilePhotoPath: acc['profile_photo']?.toString(),
                       backgroundColor: isActive ? AppTheme.teal : Colors.grey,
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -396,6 +397,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
             ],
             const SizedBox(height: 20),
           ],
+          ),
         ),
       ),
     );
@@ -406,11 +408,15 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: AppTheme.deepNavy),
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppTheme.deepNavy),
+            ),
           ),
+          const SizedBox(width: 12),
           Flexible(
             child: Text(
               value,

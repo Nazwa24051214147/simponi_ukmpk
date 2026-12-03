@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/models/schedule_model.dart';
 import '../../../data/services/program_service.dart';
@@ -499,8 +500,10 @@ class _JadwalScreenState extends State<JadwalScreen> {
             ),
         ],
       ),
-      body: Column(
-        children: [
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: Column(
+          children: [
           // Filter Card
           Container(
             padding: const EdgeInsets.all(12),
@@ -692,6 +695,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                           ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -759,9 +763,11 @@ class _JadwalScreenState extends State<JadwalScreen> {
               children: [
                 const Icon(Icons.calendar_today_outlined, size: 16, color: Colors.grey),
                 const SizedBox(width: 6),
-                Text(
-                  s.date.isNotEmpty ? _formatDate(s.date) : '-',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                Expanded(
+                  child: Text(
+                    s.date.isNotEmpty ? _formatDate(s.date) : '-',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
                 ),
               ],
             ),
@@ -793,7 +799,11 @@ class _JadwalScreenState extends State<JadwalScreen> {
               ),
             ],
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 OutlinedButton.icon(
                   icon: const Icon(Icons.qr_code_scanner_outlined, size: 16),
@@ -812,21 +822,24 @@ class _JadwalScreenState extends State<JadwalScreen> {
                     );
                   },
                 ),
-                const Spacer(),
-                if (canManage) ...[
-                  TextButton.icon(
-                    icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Ubah'),
-                    onPressed: () => _showScheduleFormDialog(s),
+                if (canManage)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        label: const Text('Ubah'),
+                        onPressed: () => _showScheduleFormDialog(s),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.delete_outline,
+                            size: 16, color: AppTheme.softTerracotta),
+                        label: const Text('Hapus',
+                            style: TextStyle(color: AppTheme.softTerracotta)),
+                        onPressed: () => _handleDeleteSchedule(s),
+                      ),
+                    ],
                   ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.delete_outline,
-                        size: 16, color: AppTheme.softTerracotta),
-                    label: const Text('Hapus',
-                        style: TextStyle(color: AppTheme.softTerracotta)),
-                    onPressed: () => _handleDeleteSchedule(s),
-                  ),
-                ],
               ],
             ),
           ],

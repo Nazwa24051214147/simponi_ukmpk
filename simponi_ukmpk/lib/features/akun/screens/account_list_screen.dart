@@ -1,10 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/account_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'account_detail_screen.dart';
@@ -88,36 +90,39 @@ class _AccountListScreenState extends State<AccountListScreen> {
               label: const Text('Tambah Akun'),
             )
           : null,
-      body: Column(
-        children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (val) => _fetchAccounts(val),
-              decoration: InputDecoration(
-                hintText: 'Cari nama, email, atau NIM...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _fetchAccounts();
-                        },
-                      )
-                    : null,
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: Column(
+          children: [
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (val) => _fetchAccounts(val),
+                decoration: InputDecoration(
+                  hintText: 'Cari nama, email, atau NIM...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            _fetchAccounts();
+                          },
+                        )
+                      : null,
+                ),
               ),
             ),
-          ),
 
-          // Content
-          Expanded(
-            child: _buildContent(isAdmin),
-          ),
-        ],
+            // Content
+            Expanded(
+              child: _buildContent(isAdmin),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -187,15 +192,21 @@ class _AccountListScreenState extends State<AccountListScreen> {
                 padding: const EdgeInsets.all(14.0),
                 child: Row(
                   children: [
-                    CircleAvatar(
+                    UserAvatar(
+                      size: 42,
+                      isCurrentUser: context.read<AuthProvider>().user?.id !=
+                              null &&
+                          context.read<AuthProvider>().user!.id ==
+                              (account['id'] is int
+                                  ? account['id'] as int
+                                  : int.tryParse(
+                                      account['id']?.toString() ?? '',
+                                    )),
+                      userId: account['id'] is int
+                          ? account['id'] as int
+                          : int.tryParse(account['id']?.toString() ?? ''),
+                      profilePhotoPath: account['profile_photo']?.toString(),
                       backgroundColor: isActive ? AppTheme.teal : Colors.grey,
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

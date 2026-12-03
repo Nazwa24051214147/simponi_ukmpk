@@ -7,6 +7,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../data/models/schedule_model.dart';
 import '../../../data/services/attendance_service.dart';
@@ -302,12 +303,15 @@ class _PresensiScreenState extends State<PresensiScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildScheduleTab(canManage),
-          _buildCheckInTab(),
-        ],
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildScheduleTab(canManage),
+            _buildCheckInTab(),
+          ],
+        ),
       ),
     );
   }
@@ -414,34 +418,46 @@ class _PresensiScreenState extends State<PresensiScreen>
                 ),
               ),
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.calendar_today,
-                    size: 14,
-                    color: AppTheme.deepNavy,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today,
+                        size: 14,
+                        color: AppTheme.deepNavy,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _fmtDate(s.date),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.deepNavy,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _fmtDate(s.date),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.deepNavy,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Icon(
-                    Icons.access_time,
-                    size: 14,
-                    color: AppTheme.deepNavy,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    s.timeRange,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.deepNavy,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.access_time,
+                        size: 14,
+                        color: AppTheme.deepNavy,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        s.timeRange,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.deepNavy,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -544,9 +560,11 @@ class _PresensiScreenState extends State<PresensiScreen>
   Widget _buildCheckInTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 560,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           const SizedBox(height: 8),
 
           // Header ilustrasi
@@ -638,6 +656,7 @@ class _PresensiScreenState extends State<PresensiScreen>
             _buildVerifiedCard(),
           ],
         ],
+        ),
       ),
     );
   }

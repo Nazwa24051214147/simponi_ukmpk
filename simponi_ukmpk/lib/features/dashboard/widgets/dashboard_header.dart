@@ -1,12 +1,10 @@
 
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/models/user_model.dart';
-import '../../../data/services/profile_photo_service.dart';
 
 class DashboardHeader extends StatelessWidget {
   final UserModel? user;
@@ -31,8 +29,10 @@ class DashboardHeader extends StatelessWidget {
     final email = user?.email ?? '-';
     final member = user?.member;
 
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final isTablet = screenWidth >= 600;
+    final isCompactPhone = screenWidth < 360;
+    final avatarSize = isTablet ? 150.0 : (isCompactPhone ? 76.0 : 100.0);
 
     final hour = DateTime.now().hour;
     final greeting = hour < 11
@@ -157,41 +157,15 @@ class DashboardHeader extends StatelessWidget {
                         onTap: onProfileTap,
                         child: Stack(
                           children: [
-                            ValueListenableBuilder<Uint8List?>(
-                              valueListenable:
-                                  ProfilePhotoService.photoBytes,
-                              builder: (context, bytes, child) {
-                                return Container(
-                                  width: isTablet ? 150 : 100,
-                                  height: isTablet ? 150 : 100,
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white70,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: ClipOval(
-                                    child: Image(
-                                      image: ProfilePhotoService.getImageProvider(
-                                        fallbackAsset: roleBadgeText.toUpperCase().contains('ADMIN')
-                                            ? 'assets/images/profil_nazwa.png'
-                                            : 'assets/images/profil_fitria.png',
-                                      ),
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) {
-                                        return const Icon(
-                                          Icons.person,
-                                          color: AppTheme.teal,
-                                          size: 42,
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
+                            UserAvatar(
+                              size: avatarSize,
+                              isCurrentUser: true,
+                              userId: user?.id,
+                              profilePhotoPath: user?.profilePhoto,
+                              padding: 4,
+                              backgroundColor: Colors.white,
+                              borderColor: Colors.white70,
+                              borderWidth: 2,
                             ),
                             Positioned(
                               right: 0,

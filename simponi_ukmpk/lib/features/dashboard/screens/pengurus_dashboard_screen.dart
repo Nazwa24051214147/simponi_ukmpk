@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../widgets/dashboard_header.dart';
 import '../widgets/quick_menu_grid.dart';
@@ -114,10 +115,14 @@ class PengurusDashboardScreen extends StatelessWidget {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          padding: EdgeInsets.all(
+            MediaQuery.sizeOf(context).width >= 600 ? 24.0 : 16.0,
+          ),
+          child: ResponsiveCenter(
+            maxWidth: 1000,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Header Profil Pengurus
               DashboardHeader(
                 user: user,
@@ -130,60 +135,66 @@ class PengurusDashboardScreen extends StatelessWidget {
 
               // Fokus Divisi & Tanggung Jawab
               const SectionTitle(title: 'Tanggung Jawab Divisi'),
-              Row(
-                children: [
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Divisi Saya',
-                      value: divisionName,
-                      icon: Icons.apartment_outlined,
-                      color: AppTheme.deepNavy,
-                      subtitle: position,
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.divisi),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Divisi Saya',
+                        value: divisionName,
+                        icon: Icons.apartment_outlined,
+                        color: AppTheme.deepNavy,
+                        subtitle: position,
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.divisi),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Program Kerja',
-                      value: '0 Aktif',
-                      icon: Icons.task_alt_outlined,
-                      color: AppTheme.teal,
-                      subtitle: 'Divisi $divisionName',
-                      onTap: () => Navigator.of(context)
-                          .pushNamed(AppRoutes.programKerja),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Program Kerja',
+                        value: '0 Aktif',
+                        icon: Icons.task_alt_outlined,
+                        color: AppTheme.teal,
+                        subtitle: 'Divisi $divisionName',
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(AppRoutes.programKerja),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Kepanitiaan',
-                      value: '0 Panitia',
-                      icon: Icons.badge_outlined,
-                      color: AppTheme.deepNavy,
-                      subtitle: 'Proker terkait',
-                      onTap: () => Navigator.of(context)
-                          .pushNamed(AppRoutes.kepanitiaan),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Kepanitiaan',
+                        value: '0 Panitia',
+                        icon: Icons.badge_outlined,
+                        color: AppTheme.deepNavy,
+                        subtitle: 'Proker terkait',
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(AppRoutes.kepanitiaan),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SummaryCard(
-                      title: 'Dokumen Divisi',
-                      value: '0 File',
-                      icon: Icons.description_outlined,
-                      color: AppTheme.softTerracotta,
-                      subtitle: 'Arsip divisi',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.materi),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SummaryCard(
+                        title: 'Dokumen Divisi',
+                        value: '0 File',
+                        icon: Icons.description_outlined,
+                        color: AppTheme.softTerracotta,
+                        subtitle: 'Arsip divisi',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.materi),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -222,6 +233,7 @@ class PengurusDashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
             ],
+            ),
           ),
         ),
       ),

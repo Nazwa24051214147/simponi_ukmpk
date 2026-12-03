@@ -8,6 +8,7 @@ class DivisionMemberItem {
   final String status;
   final String userName;
   final String userEmail;
+  final String? userProfilePhoto;
 
   DivisionMemberItem({
     required this.id,
@@ -19,6 +20,7 @@ class DivisionMemberItem {
     required this.status,
     required this.userName,
     required this.userEmail,
+    this.userProfilePhoto,
   });
 
   bool get isPengurus {
@@ -47,6 +49,7 @@ class DivisionMemberItem {
       status: json['status']?.toString() ?? 'Active',
       userName: user?['name']?.toString() ?? '',
       userEmail: user?['email']?.toString() ?? '',
+      userProfilePhoto: user?['profile_photo']?.toString(),
     );
   }
 }

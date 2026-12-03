@@ -4,6 +4,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../data/services/attendance_service.dart';
 
@@ -129,31 +130,36 @@ class _RekapPresensiScreenState extends State<RekapPresensiScreen> {
 
     return RefreshIndicator(
       onRefresh: _loadRecap,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Header info proker & ringkasan
-          _buildSummaryHeader(recap),
-          const SizedBox(height: 20),
+      child: ResponsiveCenter(
+        maxWidth: 900,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // Header info proker & ringkasan
+            _buildSummaryHeader(recap),
+            const SizedBox(height: 20),
 
-          // Judul bagian sesi
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Riwayat Seluruh Pertemuan (${recap.sessions.length})',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.deepNavy,
+            // Judul bagian sesi
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Riwayat Seluruh Pertemuan (${recap.sessions.length})',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.deepNavy,
+                    ),
+                  ),
                 ),
-              ),
-              Text(
-                '${recap.totalSessions} sesi dibuka',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                Text(
+                  '${recap.totalSessions} sesi dibuka',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                ),
+              ],
+            ),
           const SizedBox(height: 4),
           Text(
             'Daftar jadwal pertemuan kegiatan proker beserta rekap kehadiran masing-masing sesi.',
@@ -169,7 +175,8 @@ class _RekapPresensiScreenState extends State<RekapPresensiScreen> {
             )
           else
             ...recap.sessions.map((s) => _buildSessionItem(s, recap)),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -235,10 +242,13 @@ class _RekapPresensiScreenState extends State<RekapPresensiScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Tingkat Kehadiran Total',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              const Expanded(
+                child: Text(
+                  'Tingkat Kehadiran Total',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -287,15 +297,23 @@ class _RekapPresensiScreenState extends State<RekapPresensiScreen> {
         ),
         child: Column(
           children: [
-            Text(
-              '$count',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: color.withValues(alpha: 0.9),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: color.withValues(alpha: 0.9),
+                ),
               ),
             ),
-            Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[700])),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: Colors.grey[700]),
+            ),
           ],
         ),
       ),

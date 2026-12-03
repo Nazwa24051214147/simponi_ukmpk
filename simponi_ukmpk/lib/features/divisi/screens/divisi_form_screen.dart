@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/division_model.dart';
 import '../../../data/services/division_service.dart';
 
@@ -104,11 +105,13 @@ class _DivisiFormScreenState extends State<DivisiFormScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Card(
                 elevation: 1,
                 shape: RoundedRectangleBorder(
@@ -180,6 +183,7 @@ class _DivisiFormScreenState extends State<DivisiFormScreen> {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

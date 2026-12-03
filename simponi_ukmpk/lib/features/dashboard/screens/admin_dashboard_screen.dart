@@ -1,16 +1,13 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/dashboard_service.dart';
 import '../../../data/services/profile_photo_service.dart';
 import '../../auth/providers/auth_provider.dart';
-
-import '../widgets/dashboard_header.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -33,7 +30,18 @@ class _AdminDashboardScreenState
   @override
   void initState() {
     super.initState();
-    ProfilePhotoService.loadPhoto();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        ProfilePhotoService.loadPhoto(
+          userKey: user.id.toString(),
+        );
+      }
+    });
+
     _loadStats();
   }
 
@@ -127,10 +135,15 @@ class _AdminDashboardScreenState
 
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
+    final userName = user?.name ?? 'Nama Pengguna';
 
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final isTablet = screenWidth >= 600;
-    final horizontalPadding = isTablet ? 32.0 : 20.0;
+    final isCompactPhone = screenWidth < 360;
+    final horizontalPadding = isTablet ? 32.0 : (isCompactPhone ? 14.0 : 20.0);
+
+    debugPrint('NAMA USER: $userName');
+    debugPrint('PATH FOTO: ${ProfilePhotoService.getAssetPath(userName)}');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4FA),
@@ -299,7 +312,7 @@ class _AdminDashboardScreenState
                        runSpacing: 7,
                        children: [
                          Text(
-                           'Nazwa Aliya Rahma Putri',
+                           userName,
                            style: TextStyle(
                              color: Colors.white,
                              fontSize: isTablet ? 25 : 19,
@@ -435,45 +448,22 @@ class _AdminDashboardScreenState
                const SizedBox(width: 12),
 
               // FOTO PROFIL TERINTEGRASI DENGAN HALAMAN PROFILE
-              ValueListenableBuilder<Uint8List?>(
-                valueListenable: ProfilePhotoService.photoBytes,
-                builder: (context, bytes, child) {
-                  return Container(
-                    width: isTablet ? 150 : 100,
-                    height: isTablet ? 150 : 100,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: Image(
-                        image: ProfilePhotoService.getImageProvider(),
-                        fit: BoxFit.cover,
-                        width: isTablet ? 142 : 92,
-                        height: isTablet ? 142 : 92,
-                        errorBuilder: (_, __, ___) {
-                          return const Icon(
-                            Icons.person,
-                            color: AppTheme.teal,
-                            size: 42,
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                },
+              UserAvatar(
+                size: isTablet ? 150 : (isCompactPhone ? 76 : 100),
+                isCurrentUser: true,
+                userId: user?.id,
+                profilePhotoPath: user?.profilePhoto,
+                padding: 4,
+                backgroundColor: Colors.white,
+                borderColor: Colors.white.withValues(alpha: 0.8),
+                borderWidth: 2,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
              ],
            ),
@@ -841,12 +831,20 @@ class _AdminDashboardScreenState
 
             itemCount: menus.length,
 
-            gridDelegate:
-                SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: isTablet ? 4 : 3,
-              mainAxisSpacing: 24,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: MediaQuery.sizeOf(context).width >= 900
+                  ? 6
+                  : isTablet
+                      ? 4
+                      : MediaQuery.sizeOf(context).width < 320
+                          ? 2
+                          : 3,
+              mainAxisSpacing: 16,
               crossAxisSpacing: 12,
-              childAspectRatio: isTablet ? 1.05 : 0.95,
+              mainAxisExtent: 120.0 +
+                  (MediaQuery.textScalerOf(context).scale(1.0) > 1.0
+                      ? (MediaQuery.textScalerOf(context).scale(1.0) - 1.0) * 38.0
+                      : 0.0),
             ),
 
             itemBuilder: (context, index) {
@@ -864,35 +862,37 @@ class _AdminDashboardScreenState
                   children: [
 
                     Container(
-                      width: 65,
-                      height: 65,
+                      width: 60,
+                      height: 60,
 
                       decoration: BoxDecoration(
                         color: menu.background,
                         borderRadius:
-                            BorderRadius.circular(20),
+                            BorderRadius.circular(18),
                       ),
 
                       child: Icon(
                         menu.icon,
                         color: menu.color,
-                        size: 32,
+                        size: 30,
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
 
-                    Text(
-                      menu.title,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    Flexible(
+                      child: Text(
+                        menu.title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
 
-                      style: const TextStyle(
-                        color: AppTheme.deepNavy,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
+                        style: const TextStyle(
+                          color: AppTheme.deepNavy,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
                       ),
                     ),
                   ],
@@ -966,6 +966,13 @@ class _AdminDashboardScreenState
                     final isActive =
                         acc['is_active'] == true;
 
+                    final accId = acc['id'] is int
+                        ? acc['id'] as int
+                        : int.tryParse(acc['id']?.toString() ?? '');
+                    final currentUserId = context.read<AuthProvider>().user?.id;
+                    final isCurrentUser =
+                        currentUserId != null && currentUserId == accId;
+
                     return ListTile(
                       contentPadding:
                           const EdgeInsets.symmetric(
@@ -973,25 +980,14 @@ class _AdminDashboardScreenState
                         vertical: 7,
                       ),
 
-                      leading: CircleAvatar(
-                        radius: 24,
-
+                      leading: UserAvatar(
+                        size: 48,
+                        isCurrentUser: isCurrentUser,
+                        userId: accId,
+                        profilePhotoPath: acc['profile_photo']?.toString(),
                         backgroundColor: isActive
                             ? const Color(0xFFDDF2EA)
                             : const Color(0xFFF4E4E4),
-
-                        child: Text(
-                          name.isNotEmpty
-                              ? name[0].toUpperCase()
-                              : 'A',
-
-                          style: TextStyle(
-                            color: isActive
-                                ? Colors.green.shade700
-                                : Colors.red.shade700,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       ),
 
                       title: Text(

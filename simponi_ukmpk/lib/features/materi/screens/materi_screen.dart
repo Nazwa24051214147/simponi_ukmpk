@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/material_document_model.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/material_document_service.dart';
@@ -461,6 +462,7 @@ class _MateriScreenState extends State<MateriScreen>
                   // Kategori
                   DropdownButtonFormField<String>(
                     initialValue: category,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Kategori Dokumen *'),
                     items: const [
                       DropdownMenuItem(value: 'Proposal', child: Text('Proposal')),
@@ -479,6 +481,7 @@ class _MateriScreenState extends State<MateriScreen>
                   // Visibilitas
                   DropdownButtonFormField<String>(
                     initialValue: visibility,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Visibilitas Akses *'),
                     items: const [
                       DropdownMenuItem(value: 'Public', child: Text('Publik (Semua anggota proker)')),
@@ -720,22 +723,25 @@ class _MateriScreenState extends State<MateriScreen>
           ],
         ),
       ),
-      body: Column(
-        children: [
-          // Filter Bar
-          _buildFilterBar(),
+      body: ResponsiveCenter(
+        maxWidth: 1000,
+        child: Column(
+          children: [
+            // Filter Bar
+            _buildFilterBar(),
 
-          // Konten Tabs
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildMaterialsTab(auth),
-                _buildDocumentsTab(auth),
-              ],
+            // Konten Tabs
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildMaterialsTab(auth),
+                  _buildDocumentsTab(auth),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: canManageAny
           ? FloatingActionButton.extended(
