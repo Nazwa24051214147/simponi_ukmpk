@@ -49,15 +49,22 @@ class CommitteeController extends Controller
     {
         $program->load(['division', 'pic.user']);
 
-        // 1. Steering Committee (SC) otomatis: Kadiv & Wakadiv divisi penyelenggara
-        $scMembers = Member::with(['user', 'division'])
-            ->where('division_id', $program->division_id)
-            ->whereIn('position', [
+        // 1. Steering Committee (SC) otomatis:
+        //    - Proker BPH: Bendahara Umum & Sekretaris Umum aktif
+        //    - Proker divisi lain: Kadiv & Wakadiv aktif
+        $isBph = strtoupper(trim($program->division?->name ?? '')) === 'BPH';
+        $scPositions = $isBph
+            ? ['Bendahara Umum', 'Sekretaris Umum']
+            : [
                 'Kepala Divisi',
                 'Wakil Kepala Divisi',
                 'Ketua Divisi',
                 'Wakil Ketua Divisi',
-            ])
+            ];
+
+        $scMembers = Member::with(['user', 'division'])
+            ->where('division_id', $program->division_id)
+            ->whereIn('position', $scPositions)
             ->where('status', 'Active')
             ->get()
             ->map(function ($m) {

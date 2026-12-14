@@ -53,6 +53,7 @@ Route::middleware([
         Route::post('/programs/{program}/register', [ProgramController::class, 'register']);
         Route::post('/programs/{program}/cancel-registration', [ProgramController::class, 'cancelRegistration']);
         Route::get('/programs/{program}/participants', [ProgramController::class, 'participants']);
+        Route::post('/programs/{program}/participants', [ProgramController::class, 'addParticipant']);
 
         // Kepanitiaan Proker (SC otomatis, PIC, Sie & Anggota Panitia)
         Route::get('/programs/{program}/committee', [CommitteeController::class, 'index']);

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_center.dart';
@@ -15,40 +16,7 @@ import '../../../data/services/schedule_service.dart';
 import '../../auth/providers/auth_provider.dart';
 
 // --- Helper format tanggal ---
-String _fmtDate(String? d) {
-  if (d == null || d.isEmpty) return '-';
-  try {
-    final dt = DateTime.parse(d);
-    const days = [
-      '',
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu'
-    ];
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agt',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des'
-    ];
-    return '${days[dt.weekday]}, ${dt.day} ${months[dt.month]} ${dt.year}';
-  } catch (_) {
-    return d;
-  }
-}
+String _fmtDate(String? d) => AppDateFormatter.formatString(d);
 
 class PresensiScreen extends StatefulWidget {
   /// Jika diisi dari halaman Jadwal, langsung buka presensi jadwal ini

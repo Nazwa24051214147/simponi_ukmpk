@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProgramRequest;
 use App\Http\Requests\UpdateProgramRequest;
+use App\Models\Member;
 use App\Models\Program;
+use App\Models\ProgramAssignment;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +56,64 @@ class ProgramController extends Controller
         };
     }
 
+    // Helper untuk menghitung jumlah kepanitiaan unik (SC otomatis + PIC + Assignments)
+    private function attachCommitteeCounts($programs): void
+    {
+        $programList = collect($programs instanceof Program ? [$programs] : $programs);
+        if ($programList->isEmpty()) {
+            return;
+        }
+
+        $divisionIds = $programList->pluck('division_id')->filter()->unique()->values();
+        $programIds = $programList->pluck('id')->filter()->unique()->values();
+
+        $scByDivision = Member::with('division:id,name')
+            ->whereIn('division_id', $divisionIds)
+            ->whereIn('position', [
+                'Bendahara Umum',
+                'Sekretaris Umum',
+                'Kepala Divisi',
+                'Wakil Kepala Divisi',
+                'Ketua Divisi',
+                'Wakil Ketua Divisi',
+            ])
+            ->where('status', 'Active')
+            ->get(['id', 'division_id', 'position'])
+            ->filter(function ($member) {
+                $isBph = strtoupper(trim($member->division?->name ?? '')) === 'BPH';
+                if ($isBph) {
+                    return in_array($member->position, ['Bendahara Umum', 'Sekretaris Umum'], true);
+                }
+                return in_array($member->position, [
+                    'Kepala Divisi',
+                    'Wakil Kepala Divisi',
+                    'Ketua Divisi',
+                    'Wakil Ketua Divisi',
+                ], true);
+            })
+            ->groupBy('division_id')
+            ->map(fn($group) => $group->pluck('id'));
+
+        $assignmentsByProgram = ProgramAssignment::whereIn('program_id', $programIds)
+            ->get(['program_id', 'member_id'])
+            ->groupBy('program_id')
+            ->map(fn($group) => $group->pluck('member_id'));
+
+        foreach ($programList as $program) {
+            $uniqueIds = collect();
+            if ($program->division_id && isset($scByDivision[$program->division_id])) {
+                $uniqueIds = $uniqueIds->merge($scByDivision[$program->division_id]);
+            }
+            if ($program->pic_id) {
+                $uniqueIds->push($program->pic_id);
+            }
+            if (isset($assignmentsByProgram[$program->id])) {
+                $uniqueIds = $uniqueIds->merge($assignmentsByProgram[$program->id]);
+            }
+            $program->setAttribute('committee_count', $uniqueIds->unique()->count());
+        }
+    }
+
     // ----------------------------------------------------------------
     // GET /api/programs
     // Menampilkan daftar program kerja dengan filter divisi dan status
@@ -93,6 +153,8 @@ class ProgramController extends Controller
                           ->orderBy('id', 'desc')
                           ->get();
 
+        $this->attachCommitteeCounts($programs);
+
         return response()->json([
             'success' => true,
             'message' => 'Daftar program kerja berhasil diambil.',
@@ -128,6 +190,8 @@ class ProgramController extends Controller
             'members' => $this->activeMembersCountScope(),
             'schedules',
         ]);
+
+        $this->attachCommitteeCounts($program);
 
         return response()->json([
             'success' => true,
@@ -208,6 +272,7 @@ class ProgramController extends Controller
             'members' => $this->activeMembersCountScope(),
             'schedules',
         ]);
+        $this->attachCommitteeCounts($program);
 
         return response()->json([
             'success' => true,
@@ -417,6 +482,7 @@ class ProgramController extends Controller
                 'members' => $this->activeMembersCountScope(),
                 'schedules',
             ]);
+            $this->attachCommitteeCounts($program);
 
             return response()->json([
                 'success' => true,
@@ -489,6 +555,7 @@ class ProgramController extends Controller
             'members' => $this->activeMembersCountScope(),
             'schedules',
         ]);
+        $this->attachCommitteeCounts($program);
 
         return response()->json([
             'success' => true,
@@ -541,5 +608,124 @@ class ProgramController extends Controller
             'message' => 'Daftar pendaftar program kerja berhasil diambil.',
             'data'    => $participants,
         ]);
+    }
+
+    // ----------------------------------------------------------------
+    // POST /api/programs/{program}/participants
+    // Menambahkan peserta program kerja secara manual oleh Admin/Pengurus
+    // Akses: Admin (semua divisi) dan Pengurus (divisi sendiri)
+    // ----------------------------------------------------------------
+    public function addParticipant(Request $request, Program $program)
+    {
+        $user = $request->user()->load(['roles', 'member']);
+        $denial = $this->checkPermission($user, $program->division_id);
+        if ($denial) {
+            return response()->json([
+                'success' => false,
+                'message' => $denial['message'],
+            ], $denial['code']);
+        }
+
+        $validated = $request->validate([
+            'member_id' => ['required', 'integer', 'exists:members,id'],
+        ], [
+            'member_id.required' => 'Anggota wajib dipilih.',
+            'member_id.exists'   => 'Data anggota tidak ditemukan.',
+        ]);
+
+        if (in_array($program->status, ['Completed', 'Cancelled'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak dapat menambahkan peserta karena program kerja sudah selesai atau dibatalkan.',
+            ], 422);
+        }
+
+        $memberId = (int) $validated['member_id'];
+        $member = Member::with('user')->find($memberId);
+        if (!$member || !$member->user || !$member->user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun anggota tidak aktif dan tidak dapat ditambahkan sebagai peserta.',
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($program, $memberId) {
+            $existing = DB::table('program_members')
+                ->where('program_id', $program->id)
+                ->where('member_id', $memberId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (
+                    $existing->withdrawn_at === null &&
+                    !in_array($existing->status, ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                ) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Anggota tersebut sudah terdaftar pada program kerja ini.',
+                    ], 422);
+                }
+            }
+
+            if ($program->quota !== null && $program->quota > 0) {
+                $currentCount = DB::table('program_members')
+                    ->where('program_id', $program->id)
+                    ->whereNull('withdrawn_at')
+                    ->whereNotIn('status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                    ->where('member_id', '!=', $memberId)
+                    ->count();
+
+                if ($currentCount >= $program->quota) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Kuota peserta untuk program kerja ini sudah penuh.',
+                    ], 422);
+                }
+            }
+
+            if ($existing) {
+                DB::table('program_members')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'status'            => 'Accepted',
+                        'registration_type' => $program->registration_type ?: 'Internal',
+                        'registered_at'     => Carbon::now(),
+                        'withdrawn_at'      => null,
+                        'withdrawal_reason' => null,
+                        'updated_at'        => Carbon::now(),
+                    ]);
+            } else {
+                DB::table('program_members')->insert([
+                    'program_id'        => $program->id,
+                    'member_id'         => $memberId,
+                    'status'            => 'Accepted',
+                    'registration_type' => $program->registration_type ?: 'Internal',
+                    'registered_at'     => Carbon::now(),
+                    'created_at'        => Carbon::now(),
+                    'updated_at'        => Carbon::now(),
+                ]);
+            }
+
+            $program->load([
+                'division',
+                'pic.user',
+                'members' => function ($q) {
+                    $q->whereNull('program_members.withdrawn_at')
+                      ->whereNotIn('program_members.status', ['Ditolak', 'Dibatalkan', 'Rejected', 'Cancelled', 'Withdrawn'])
+                      ->with(['user', 'division']);
+                },
+            ])->loadCount([
+                'members' => $this->activeMembersCountScope(),
+                'schedules',
+            ]);
+            $this->attachCommitteeCounts($program);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Peserta berhasil ditambahkan ke program kerja.',
+                'data'    => $program,
+            ], 201);
+        });
     }
 }

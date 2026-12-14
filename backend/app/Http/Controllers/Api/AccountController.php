@@ -141,6 +141,11 @@ class AccountController extends Controller
 
                 // 1. Perbarui data user jika ada field yang dikirim
                 $userFields = $request->only(['name', 'email']);
+                if ($request->filled('status')) {
+                    $userFields['is_active'] = $request->status === 'Active';
+                } elseif ($request->has('is_active')) {
+                    $userFields['is_active'] = filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN);
+                }
                 if (!empty($userFields)) {
                     $account->update($userFields);
                 }
@@ -149,6 +154,9 @@ class AccountController extends Controller
                 $memberFields = $request->only([
                     'nim', 'phone', 'division_id', 'position', 'generation', 'status',
                 ]);
+                if (!isset($memberFields['status']) && array_key_exists('is_active', $userFields)) {
+                    $memberFields['status'] = $userFields['is_active'] ? 'Active' : 'Inactive';
+                }
                 if (!empty($memberFields) && $account->member) {
                     $account->member->update($memberFields);
                 }
@@ -207,7 +215,15 @@ class AccountController extends Controller
         // agar niat kode jelas dan tidak bergantung pada urutan operasi Eloquent
         $newStatus = !$account->is_active;
 
-        $account->update(['is_active' => $newStatus]);
+        DB::transaction(function () use ($account, $newStatus) {
+            $account->update(['is_active' => $newStatus]);
+
+            if ($account->member) {
+                $account->member->update([
+                    'status' => $newStatus ? 'Active' : 'Inactive',
+                ]);
+            }
+        });
 
         $statusLabel = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
 
@@ -477,13 +493,19 @@ class AccountController extends Controller
                 }
             }
 
-            $isActive = true;
+            $isActive = $status === 'Active';
             if ($rawIsActive !== '') {
                 $normActive = strtolower($rawIsActive);
                 if (in_array($normActive, ['1', 'true', 'yes', 'ya', 'aktif', 'active'], true)) {
                     $isActive = true;
+                    if ($rawStatus === '') {
+                        $status = 'Active';
+                    }
                 } elseif (in_array($normActive, ['0', 'false', 'no', 'tidak', 'nonaktif', 'inactive'], true)) {
                     $isActive = false;
+                    if ($rawStatus === '') {
+                        $status = 'Inactive';
+                    }
                 } else {
                     $rowErrors[] = "Nilai is_active '{$rawIsActive}' tidak valid.";
                 }

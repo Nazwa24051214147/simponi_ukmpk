@@ -7,6 +7,7 @@ import '../core/widgets/loading_indicator.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/screens/change_password_screen.dart';
 import '../features/auth/screens/login_screen.dart';
+import '../features/auth/screens/splash_screen.dart';
 import '../features/dashboard/screens/admin_dashboard_screen.dart';
 import '../features/dashboard/screens/anggota_dashboard_screen.dart';
 import '../features/dashboard/screens/pengurus_dashboard_screen.dart';
@@ -22,7 +23,7 @@ class SimponiApp extends StatelessWidget {
       theme: AppTheme.theme,
       debugShowCheckedModeBanner: false,
       routes: AppRoutes.routes,
-      home: const AuthGate(),
+      home: const SplashScreen(),
     );
   }
 }

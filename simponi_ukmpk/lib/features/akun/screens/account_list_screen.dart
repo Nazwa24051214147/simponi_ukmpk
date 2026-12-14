@@ -24,36 +24,74 @@ class AccountListScreen extends StatefulWidget {
 class _AccountListScreenState extends State<AccountListScreen> {
   final AccountService _accountService = AccountService();
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  static const int _perPage = 20;
 
   bool _isLoading = true;
+  bool _isLoadingMore = false;
   String? _errorMessage;
   List<dynamic> _accounts = [];
+  int _currentPage = 1;
+  int _lastPage = 1;
+  int _totalAccounts = 0;
+
+  bool get _hasMore => _currentPage < _lastPage;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _fetchAccounts();
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      _loadMoreAccounts();
+    }
   }
 
   Future<void> _fetchAccounts([String? search]) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _currentPage = 1;
+      _lastPage = 1;
     });
 
     try {
-      final data = await _accountService.getAccounts(search: search);
+      final data = await _accountService.getAccounts(
+        search: search,
+        page: 1,
+        perPage: _perPage,
+      );
       final list = data['data'] as List<dynamic>? ?? [];
+      final currentPage = data['current_page'] is int
+          ? data['current_page'] as int
+          : int.tryParse(data['current_page']?.toString() ?? '') ?? 1;
+      final lastPage = data['last_page'] is int
+          ? data['last_page'] as int
+          : int.tryParse(data['last_page']?.toString() ?? '') ?? 1;
+      final total = data['total'] is int
+          ? data['total'] as int
+          : int.tryParse(data['total']?.toString() ?? '') ?? list.length;
 
       if (mounted) {
         setState(() {
           _accounts = list;
+          _currentPage = currentPage;
+          _lastPage = lastPage;
+          _totalAccounts = total;
           _isLoading = false;
         });
       }
@@ -63,6 +101,56 @@ class _AccountListScreenState extends State<AccountListScreen> {
           _errorMessage = e.toString().replaceFirst('Exception: ', '');
           _isLoading = false;
         });
+      }
+    }
+  }
+
+  Future<void> _loadMoreAccounts() async {
+    if (_isLoading || _isLoadingMore || !_hasMore) return;
+
+    setState(() => _isLoadingMore = true);
+
+    try {
+      final nextPage = _currentPage + 1;
+      final data = await _accountService.getAccounts(
+        search: _searchController.text,
+        page: nextPage,
+        perPage: _perPage,
+      );
+      final newItems = data['data'] as List<dynamic>? ?? [];
+      final currentPage = data['current_page'] is int
+          ? data['current_page'] as int
+          : int.tryParse(data['current_page']?.toString() ?? '') ?? nextPage;
+      final lastPage = data['last_page'] is int
+          ? data['last_page'] as int
+          : int.tryParse(data['last_page']?.toString() ?? '') ?? _lastPage;
+      final total = data['total'] is int
+          ? data['total'] as int
+          : int.tryParse(data['total']?.toString() ?? '') ?? _totalAccounts;
+
+      if (mounted) {
+        final existingIds = _accounts
+            .whereType<Map<String, dynamic>>()
+            .map((a) => a['id'])
+            .toSet();
+        final filteredNew = newItems.where((item) {
+          if (item is Map<String, dynamic>) {
+            return !existingIds.contains(item['id']);
+          }
+          return true;
+        }).toList();
+
+        setState(() {
+          _accounts = [..._accounts, ...filteredNew];
+          _currentPage = currentPage;
+          _lastPage = lastPage;
+          _totalAccounts = total;
+          _isLoadingMore = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingMore = false);
       }
     }
   }
@@ -543,12 +631,59 @@ class _AccountListScreenState extends State<AccountListScreen> {
 
     return RefreshIndicator(
       onRefresh: () => _fetchAccounts(_searchController.text),
-      child: ListView.separated(
-        padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 4.0, bottom: 80.0),
-        itemCount: _accounts.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) {
-          final account = _accounts[index] as Map<String, dynamic>;
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 8.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Menampilkan ${_accounts.length} dari $_totalAccounts akun',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.deepNavy,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(
+                left: 16.0,
+                right: 16.0,
+                top: 4.0,
+                bottom: 80.0,
+              ),
+              itemCount: _accounts.length + ((_hasMore || _isLoadingMore) ? 1 : 0),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                if (index >= _accounts.length) {
+                  if (_isLoadingMore) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.expand_more, size: 18),
+                        label: Text(
+                          'Muat Lebih Banyak (${_accounts.length}/$_totalAccounts)',
+                        ),
+                        onPressed: _loadMoreAccounts,
+                      ),
+                    ),
+                  );
+                }
+
+                final account = _accounts[index] as Map<String, dynamic>;
           final name = account['name']?.toString() ?? '-';
           final email = account['email']?.toString() ?? '-';
           final isActive = account['is_active'] == true || account['is_active'] == 1;
@@ -685,6 +820,9 @@ class _AccountListScreenState extends State<AccountListScreen> {
             ),
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }

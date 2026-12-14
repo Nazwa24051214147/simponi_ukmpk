@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/dashboard_service.dart';
 import '../../../data/services/profile_photo_service.dart';
@@ -126,8 +127,11 @@ class _AdminDashboardScreenState
     }
   }
 
-  void _navigate(String route) {
-    Navigator.of(context).pushNamed(route);
+  Future<void> _navigate(String route) async {
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) {
+      _loadStats();
+    }
   }
 
   @override
@@ -147,6 +151,7 @@ class _AdminDashboardScreenState
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4FA),
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 0),
 
       appBar: AppBar(
         backgroundColor: const Color(0xFFF0F4FA),

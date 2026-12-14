@@ -255,6 +255,39 @@ class ProgramService {
     throw Exception(_parseErrorMessage(body, 'Gagal memuat daftar pendaftar.'));
   }
 
+  Future<ProgramModel> addProgramParticipant(
+    int programId,
+    int memberId,
+  ) async {
+    final token = await _storageService.getToken();
+    if (token == null) {
+      throw Exception('Sesi tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await http.post(
+      Uri.parse(
+        '${ApiConstants.baseUrl}${ApiConstants.programParticipants(programId)}',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'member_id': memberId}),
+    );
+
+    final dynamic body = jsonDecode(response.body);
+
+    if ((response.statusCode == 200 || response.statusCode == 201) &&
+        body is Map<String, dynamic>) {
+      return ProgramModel.fromJson(body['data'] as Map<String, dynamic>);
+    }
+
+    throw Exception(
+      _parseErrorMessage(body, 'Gagal menambahkan peserta ke program kerja.'),
+    );
+  }
+
   // --- KEPANITIAAN PROKER ---
 
   Future<CommitteeStructureModel> getCommittee(int programId) async {

@@ -3,35 +3,21 @@ import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/models/schedule_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../../data/services/schedule_service.dart';
 import '../../auth/providers/auth_provider.dart';
 
-// Fungsi format tanggal tanpa paket intl
-String _formatDate(String date) {
-  try {
-    final d = DateTime.parse(date);
-    const days = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    const months = [
-      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    final dayName = days[d.weekday];
-    final month = months[d.month];
-    return '$dayName, ${d.day.toString().padLeft(2, '0')} $month ${d.year}';
-  } catch (_) {
-    return date;
-  }
-}
+// Fungsi format tanggal menggunakan helper bersama
+String _formatDate(String date) => AppDateFormatter.formatString(date);
 
-String _formatDateShort(DateTime d) {
-  return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
-}
+String _formatDateShort(DateTime d) => AppDateFormatter.format(d);
 
 String _toIsoDate(DateTime d) {
   return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -500,6 +486,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
             ),
         ],
       ),
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 1),
       body: ResponsiveCenter(
         maxWidth: 1000,
         child: Column(

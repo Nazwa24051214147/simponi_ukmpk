@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/program_model.dart';
@@ -228,9 +229,13 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
     }
   }
 
-  String _formatDate(DateTime? dt) {
-    if (dt == null) return 'Pilih Tanggal';
+  String _toIsoDate(DateTime dt) {
     return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatDateDisplay(DateTime? dt) {
+    if (dt == null) return 'Pilih Tanggal';
+    return AppDateFormatter.format(dt);
   }
 
   Future<void> _handleSubmit() async {
@@ -277,8 +282,8 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
           : null,
       'registration_type': _selectedRegType,
       'status': _selectedStatus,
-      'start_date': _startDate != null ? _formatDate(_startDate) : null,
-      'end_date': _endDate != null ? _formatDate(_endDate) : null,
+      'start_date': _startDate != null ? _toIsoDate(_startDate!) : null,
+      'end_date': _endDate != null ? _toIsoDate(_endDate!) : null,
     };
 
     try {
@@ -518,7 +523,7 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                                 prefixIcon: Icon(Icons.date_range_outlined),
                               ),
                               child: Text(
-                                _formatDate(_startDate),
+                                _formatDateDisplay(_startDate),
                                 style: TextStyle(
                                   color: _startDate != null
                                       ? AppTheme.deepNavy
@@ -535,7 +540,7 @@ class _ProgramKerjaFormScreenState extends State<ProgramKerjaFormScreen> {
                                 prefixIcon: Icon(Icons.event_outlined),
                               ),
                               child: Text(
-                                _formatDate(_endDate),
+                                _formatDateDisplay(_endDate),
                                 style: TextStyle(
                                   color: _endDate != null
                                       ? AppTheme.deepNavy

@@ -109,27 +109,272 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
   Future<void> _fetchCandidates() async {
     if (_candidateMembers.isNotEmpty) return;
     try {
-      final accountsResult = await _accountService.getAccounts(perPage: 100);
-      final list = accountsResult['data'] as List<dynamic>? ?? [];
+      int page = 1;
+      int lastPage = 1;
       final candidates = <Map<String, dynamic>>[];
-      for (final item in list) {
-        if (item is! Map<String, dynamic>) continue;
-        final member = item['member'] as Map<String, dynamic>?;
-        if (member != null && member['id'] != null) {
+      final seenMemberIds = <int>{};
+
+      do {
+        final accountsResult = await _accountService.getAccounts(
+          page: page,
+          perPage: 200,
+        );
+        lastPage = (accountsResult['last_page'] as num?)?.toInt() ?? 1;
+        final list = accountsResult['data'] as List<dynamic>? ?? [];
+
+        for (final item in list) {
+          if (item is! Map<String, dynamic>) continue;
+          final isActive = item['is_active'] == true || item['is_active'] == 1;
+          if (!isActive) continue;
+
+          final member = item['member'] as Map<String, dynamic>?;
+          final memberId = member?['id'] is int
+              ? member!['id'] as int
+              : int.tryParse(member?['id']?.toString() ?? '');
+          if (memberId == null || !seenMemberIds.add(memberId)) continue;
+
           candidates.add({
-            'member_id': member['id'],
-            'name': item['name'] ?? 'Anggota',
-            'nim': member['nim'] ?? '',
-            'division': member['division']?['name'] ?? '',
+            'member_id': memberId,
+            'name': (item['name'] ?? 'Anggota').toString(),
+            'nim': (member?['nim'] ?? '').toString(),
+            'division': (member?['division']?['name'] ?? '').toString(),
           });
         }
-      }
+        page++;
+      } while (page <= lastPage);
+
       if (mounted) {
         setState(() {
           _candidateMembers = candidates;
         });
       }
     } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> _showMemberSearchDialog(
+    BuildContext parentContext, {
+    int? currentSelectedId,
+  }) async {
+    final searchCtrl = TextEditingController();
+
+    final chosen = await showDialog<Map<String, dynamic>>(
+      context: parentContext,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (dialogCtx, setModalState) {
+            final query = searchCtrl.text.trim().toLowerCase();
+            final filtered = query.isEmpty
+                ? _candidateMembers
+                : _candidateMembers.where((c) {
+                    final name = (c['name'] ?? '').toString().toLowerCase();
+                    final nim = (c['nim'] ?? '').toString().toLowerCase();
+                    final div = (c['division'] ?? '').toString().toLowerCase();
+                    return name.contains(query) ||
+                        nim.contains(query) ||
+                        div.contains(query);
+                  }).toList();
+
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 460,
+                  maxHeight: MediaQuery.sizeOf(dialogCtx).height * 0.72,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 10, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Pilih Anggota Panitia',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.deepNavy,
+                                  ),
+                                ),
+                                Text(
+                                  '${_candidateMembers.length} anggota tersedia',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.deepNavy
+                                        .withValues(alpha: 0.65),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            color: AppTheme.deepNavy,
+                            onPressed: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      child: TextField(
+                        controller: searchCtrl,
+                        autofocus: true,
+                        onChanged: (_) => setModalState(() {}),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.deepNavy,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Cari nama atau NIM anggota...',
+                          hintStyle: TextStyle(
+                            fontSize: 13.5,
+                            color: AppTheme.deepNavy.withValues(alpha: 0.48),
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                          ),
+                          suffixIcon: searchCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded),
+                                  onPressed: () {
+                                    searchCtrl.clear();
+                                    setModalState(() {});
+                                  },
+                                )
+                              : null,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 8),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                  'Tidak ada anggota yang cocok.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppTheme.deepNavy
+                                        .withValues(alpha: 0.65),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (_, index) {
+                                final c = filtered[index];
+                                final memberId = c['member_id'] as int;
+                                final name = c['name'] as String;
+                                final nim = c['nim'] as String;
+                                final division = c['division'] as String;
+                                final isSelected =
+                                    memberId == currentSelectedId;
+
+                                final subParts = <String>[
+                                  if (nim.isNotEmpty && nim != '-') 'NIM: $nim',
+                                  if (division.isNotEmpty) division,
+                                ];
+
+                                return ListTile(
+                                  dense: true,
+                                  selected: isSelected,
+                                  selectedTileColor:
+                                      AppTheme.teal.withValues(alpha: 0.08),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: isSelected
+                                        ? AppTheme.teal
+                                        : AppTheme.teal.withValues(alpha: 0.14),
+                                    child: Text(
+                                      name.isNotEmpty
+                                          ? name[0].toUpperCase()
+                                          : '?',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : AppTheme.teal,
+                                      ),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: AppTheme.deepNavy,
+                                    ),
+                                  ),
+                                  subtitle: subParts.isNotEmpty
+                                      ? Text(
+                                          subParts.join(' • '),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppTheme.deepNavy
+                                                .withValues(alpha: 0.68),
+                                          ),
+                                        )
+                                      : null,
+                                  trailing: isSelected
+                                      ? const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: AppTheme.teal,
+                                          size: 20,
+                                        )
+                                      : null,
+                                  onTap: () => Navigator.of(ctx).pop(c),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    searchCtrl.dispose();
+    return chosen;
   }
 
   bool _canManage(AuthProvider auth) {
@@ -315,28 +560,69 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!isEdit) ...[
-                      DropdownButtonFormField<int>(
+                      FormField<int>(
                         initialValue: selectedMemberId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Pilih Anggota *',
-                        ),
-                        items: _candidateMembers.map((c) {
-                          final name = c['name'] ?? '';
-                          final nim = c['nim'] != null && c['nim'] != '' ? ' (${c['nim']})' : '';
-                          return DropdownMenuItem<int>(
-                            value: c['member_id'] as int,
-                            child: Text(
-                              '$name$nim',
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13),
+                        validator: (v) =>
+                            v == null ? 'Pilih anggota terlebih dahulu' : null,
+                        builder: (fieldState) {
+                          final selectedCandidate = selectedMemberId == null
+                              ? null
+                              : _candidateMembers
+                                  .where(
+                                    (c) => c['member_id'] == selectedMemberId,
+                                  )
+                                  .firstOrNull;
+                          final displayText = selectedCandidate == null
+                              ? 'Cari nama atau NIM anggota...'
+                              : '${selectedCandidate['name']}${(selectedCandidate['nim'] ?? '').toString().isNotEmpty && selectedCandidate['nim'] != '-' ? ' (${selectedCandidate['nim']})' : ''}';
+
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () async {
+                              final picked = await _showMemberSearchDialog(
+                                dialogCtx,
+                                currentSelectedId: selectedMemberId,
+                              );
+                              if (picked != null) {
+                                final pickedId = picked['member_id'] as int;
+                                setDialogState(
+                                  () => selectedMemberId = pickedId,
+                                );
+                                fieldState.didChange(pickedId);
+                              }
+                            },
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Pilih Anggota *',
+                                errorText: fieldState.errorText,
+                                prefixIcon: const Icon(
+                                  Icons.person_search_rounded,
+                                  size: 20,
+                                  color: AppTheme.teal,
+                                ),
+                                suffixIcon: const Icon(
+                                  Icons.arrow_drop_down_rounded,
+                                  color: AppTheme.deepNavy,
+                                ),
+                              ),
+                              child: Text(
+                                displayText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: selectedCandidate == null
+                                      ? AppTheme.deepNavy
+                                          .withValues(alpha: 0.55)
+                                      : AppTheme.deepNavy,
+                                  fontWeight: selectedCandidate == null
+                                      ? FontWeight.normal
+                                      : FontWeight.w600,
+                                ),
+                              ),
                             ),
                           );
-                        }).toList(),
-                        onChanged: (val) {
-                          setDialogState(() => selectedMemberId = val);
                         },
-                        validator: (v) => v == null ? 'Pilih anggota terlebih dahulu' : null,
                       ),
                       const SizedBox(height: 12),
                     ] else ...[
@@ -525,6 +811,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
     final canManage = _canManage(auth);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF3F6FA),
       appBar: AppBar(
         title: const Text('Kepanitiaan Proker'),
         actions: [
@@ -551,25 +838,42 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                     children: [
                     // Program Selector Dropdown Card
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.deepNavy.withValues(alpha: 0.08),
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
+                            color: AppTheme.deepNavy.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.event_note, color: AppTheme.deepNavy, size: 22),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.teal.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.event_note_rounded,
+                              color: AppTheme.teal,
+                              size: 20,
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<ProgramModel>(
                                 isExpanded: true,
+                                itemHeight: 56,
                                 value: _selectedProgram,
                                 items: _programs.map((p) {
                                   return DropdownMenuItem<ProgramModel>(
@@ -577,22 +881,27 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
                                           p.name,
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: 14,
                                             color: AppTheme.deepNavy,
                                           ),
+                                          maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
+                                        const SizedBox(height: 2),
                                         Text(
-                                          'Divisi: ${p.divisionName} â€¢ Status: ${p.statusLabel}',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.grey,
+                                          'Divisi: ${p.divisionName} • Status: ${p.statusLabel}',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppTheme.deepNavy.withValues(alpha: 0.68),
                                           ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ],
                                     ),
@@ -631,7 +940,9 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                         Text(
                                           _errorMessage!,
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(color: Colors.black87),
+                                          style: const TextStyle(
+                                            color: AppTheme.deepNavy,
+                                          ),
                                         ),
                                         const SizedBox(height: 16),
                                         ElevatedButton(
@@ -654,6 +965,7 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                       ),
                                     )
                                   : RefreshIndicator(
+                                      color: AppTheme.teal,
                                       onRefresh: () async {
                                         if (_selectedProgram != null) {
                                           await _loadCommittee(_selectedProgram!.id);
@@ -664,24 +976,31 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                         children: [
                                           // 1. SC & PIC Header
                                           _buildExecutiveSection(canManage),
-                                          const SizedBox(height: 16),
+                                          const SizedBox(height: 18),
 
                                           // 2. Seksi-seksi Panitia (Sections)
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                'Seksi & Pembagian Tugas (${_committee!.sections.length})',
-                                                style: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppTheme.deepNavy,
+                                              Expanded(
+                                                child: Text(
+                                                  'Seksi & Pembagian Tugas (${_committee!.sections.length})',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 15.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AppTheme.deepNavy,
+                                                  ),
                                                 ),
                                               ),
                                               if (canManage)
                                                 TextButton.icon(
                                                   icon: const Icon(Icons.add, size: 16),
                                                   label: const Text('Tambah Sie'),
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor: AppTheme.teal,
+                                                  ),
                                                   onPressed: () => _showSectionDialog(),
                                                 ),
                                             ],
@@ -689,27 +1008,34 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                           const SizedBox(height: 8),
 
                                           if (_committee!.sections.isEmpty)
-                                            Card(
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(10),
+                                            Container(
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(16),
+                                                border: Border.all(
+                                                  color: AppTheme.deepNavy.withValues(alpha: 0.07),
+                                                ),
                                               ),
                                               child: Padding(
                                                 padding: const EdgeInsets.all(20.0),
                                                 child: Center(
                                                   child: Column(
                                                     children: [
-                                                      const Icon(
+                                                      Icon(
                                                         Icons.view_agenda_outlined,
-                                                        color: Colors.grey,
+                                                        color: AppTheme.deepNavy.withValues(alpha: 0.45),
                                                         size: 36,
                                                       ),
                                                       const SizedBox(height: 8),
-                                                      const Text(
+                                                      Text(
                                                         'Belum ada seksi panitia yang dibentuk.',
-                                                        style: TextStyle(color: Colors.grey),
+                                                        textAlign: TextAlign.center,
+                                                        style: TextStyle(
+                                                          color: AppTheme.deepNavy.withValues(alpha: 0.70),
+                                                        ),
                                                       ),
                                                       if (canManage) ...[
-                                                        const SizedBox(height: 10),
+                                                        const SizedBox(height: 12),
                                                         ElevatedButton.icon(
                                                           icon: const Icon(Icons.add, size: 16),
                                                           label: const Text('Buat Seksi Pertama'),
@@ -738,9 +1064,11 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                                 const Expanded(
                                                   child: Text(
                                                     'Penugasan Umum & Khusus',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
                                                     style: TextStyle(
-                                                      fontSize: 16,
-                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 15.5,
+                                                      fontWeight: FontWeight.w800,
                                                       color: AppTheme.deepNavy,
                                                     ),
                                                   ),
@@ -749,27 +1077,41 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                                                   TextButton.icon(
                                                     icon: const Icon(Icons.person_add, size: 16),
                                                     label: const Text('Tugaskan'),
+                                                    style: TextButton.styleFrom(
+                                                      foregroundColor: AppTheme.teal,
+                                                    ),
                                                     onPressed: () => _showAssignmentDialog(),
                                                   ),
                                               ],
                                             ),
                                             const SizedBox(height: 8),
                                             if (_committee!.generalAssignments.isEmpty)
-                                              const Padding(
-                                                padding: EdgeInsets.symmetric(vertical: 8.0),
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(vertical: 8.0),
                                                 child: Text(
                                                   'Tidak ada penugasan panitia khusus di luar seksi.',
                                                   style: TextStyle(
-                                                    color: Colors.grey,
-                                                    fontSize: 12,
+                                                    color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                                                    fontSize: 12.5,
                                                     fontStyle: FontStyle.italic,
                                                   ),
                                                 ),
                                               )
                                             else
-                                              Card(
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(10),
+                                              Container(
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white,
+                                                  borderRadius: BorderRadius.circular(16),
+                                                  border: Border.all(
+                                                    color: AppTheme.deepNavy.withValues(alpha: 0.07),
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: AppTheme.deepNavy.withValues(alpha: 0.04),
+                                                      blurRadius: 10,
+                                                      offset: const Offset(0, 3),
+                                                    ),
+                                                  ],
                                                 ),
                                                 child: Column(
                                                   children: _committee!.generalAssignments.map((a) {
@@ -792,9 +1134,21 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
 
   // --- KARTU EKSEKUTIF (SC OTOMATIS & PIC) ---
   Widget _buildExecutiveSection(bool canManage) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppTheme.deepNavy.withValues(alpha: 0.07),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.deepNavy.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -807,19 +1161,21 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 const Expanded(
                   child: Text(
                     'Struktur Pimpinan Kepanitiaan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w800,
                       color: AppTheme.deepNavy,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppTheme.teal.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    color: AppTheme.teal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '${_committee!.totalCommitteeCount} Panitia',
@@ -844,48 +1200,86 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 color: AppTheme.deepNavy,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             if (_committee!.steeringCommittee.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 4.0),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
                 child: Text(
-                  'Pengurus divisi penyelenggara belum memiliki Kadiv/Wakadiv aktif.',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                  'Belum ada pengurus SC otomatis yang aktif pada divisi penyelenggara.',
+                  style: TextStyle(
+                    color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                    fontSize: 12.5,
+                  ),
                 ),
               )
             else
               ..._committee!.steeringCommittee.map(
-                (sc) => ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.1),
-                    child: const Icon(Icons.person, color: AppTheme.deepNavy, size: 18),
-                  ),
-                  title: Text(
-                    sc.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  subtitle: Text(
-                    '${sc.position ?? "Pengurus"} â€¢ NIM: ${sc.nim ?? "-"}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: Colors.blue.shade200),
-                    ),
-                    child: const Text(
-                      'Otomatis (Kadiv/Wakadiv)',
-                      style: TextStyle(fontSize: 10, color: Colors.blue),
-                    ),
+                (sc) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.10),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: AppTheme.deepNavy,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sc.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                color: AppTheme.deepNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${sc.position ?? "Pengurus"} • NIM: ${sc.nim ?? "-"}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.deepNavy.withValues(alpha: 0.72),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.deepNavy.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'SC Otomatis',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.deepNavy,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Ketua Pelaksana (PIC)
             const Text(
@@ -897,42 +1291,83 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 color: AppTheme.deepNavy,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             if (_committee!.pic != null)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: AppTheme.teal.withValues(alpha: 0.15),
-                  child: const Icon(Icons.star, color: AppTheme.teal, size: 18),
-                ),
-                title: Text(
-                  _committee!.pic!.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                subtitle: Text(
-                  'NIM: ${_committee!.pic!.nim ?? "-"} â€¢ Divisi: ${_committee!.pic!.divisionName ?? "-"}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.teal.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppTheme.teal),
-                  ),
-                  child: const Text(
-                    'Ketua Pelaksana',
-                    style: TextStyle(fontSize: 10, color: AppTheme.teal, fontWeight: FontWeight.bold),
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppTheme.teal.withValues(alpha: 0.14),
+                      child: const Icon(
+                        Icons.star_rounded,
+                        color: AppTheme.teal,
+                        size: 19,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _committee!.pic!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              color: AppTheme.deepNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'NIM: ${_committee!.pic!.nim ?? "-"} • Divisi: ${_committee!.pic!.divisionName ?? "-"}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.deepNavy.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppTheme.teal.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: const Text(
+                        'Ketua Pelaksana',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppTheme.teal,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 4.0),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
                 child: Text(
                   'Ketua Pelaksana (PIC) belum ditentukan pada program kerja ini.',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                  style: TextStyle(
+                    color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
           ],
@@ -943,55 +1378,96 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
 
   // --- KARTU SEKSI PANITIA ---
   Widget _buildSectionCard(SectionModel sec, bool canManage) {
-    return Card(
-      elevation: 1,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppTheme.deepNavy.withValues(alpha: 0.07),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.deepNavy.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         initiallyExpanded: true,
+        shape: const Border(),
+        collapsedShape: const Border(),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: CircleAvatar(
-          radius: 16,
-          backgroundColor: AppTheme.teal.withValues(alpha: 0.1),
-          child: const Icon(Icons.group_work, color: AppTheme.teal, size: 18),
+          radius: 17,
+          backgroundColor: AppTheme.teal.withValues(alpha: 0.12),
+          child: const Icon(Icons.group_work_rounded, color: AppTheme.teal, size: 18),
         ),
         title: Text(
           'Sie ${sec.name}',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.deepNavy),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+            color: AppTheme.deepNavy,
+          ),
         ),
         subtitle: Text(
-          '${sec.totalMembers} orang â€¢ ${sec.coordinators.isNotEmpty ? "Kord: ${sec.coordinators.first.name}" : "Belum ada koordinator"}',
-          style: const TextStyle(fontSize: 12, color: AppTheme.deepNavy),
+          '${sec.totalMembers} orang • ${sec.coordinators.isNotEmpty ? "Kord: ${sec.coordinators.first.name}" : "Belum ada koordinator"}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppTheme.deepNavy.withValues(alpha: 0.72),
+          ),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canManage) ...[
-              IconButton(
-                icon: const Icon(Icons.person_add_alt_1, size: 20, color: AppTheme.teal),
-                tooltip: 'Tambah Anggota ke Sie ini',
-                onPressed: () => _showAssignmentDialog(defaultSectionId: sec.id),
-              ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, size: 20),
-                onSelected: (val) {
-                  if (val == 'edit') {
-                    _showSectionDialog(sec);
-                  } else if (val == 'delete') {
-                    _handleDeleteSection(sec);
-                  }
-                },
-                itemBuilder: (ctx) => [
-                  const PopupMenuItem<String>(value: 'edit', child: Text('Ubah Nama Seksi')),
-                  const PopupMenuItem<String>(
-                    value: 'delete',
-                    child: Text('Hapus Seksi', style: TextStyle(color: Colors.red)),
+        trailing: canManage
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.person_add_alt_1,
+                      size: 20,
+                      color: AppTheme.teal,
+                    ),
+                    tooltip: 'Tambah Anggota ke Sie ini',
+                    onPressed: () =>
+                        _showAssignmentDialog(defaultSectionId: sec.id),
+                  ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      size: 20,
+                      color: AppTheme.deepNavy,
+                    ),
+                    onSelected: (val) {
+                      if (val == 'edit') {
+                        _showSectionDialog(sec);
+                      } else if (val == 'delete') {
+                        _handleDeleteSection(sec);
+                      }
+                    },
+                    itemBuilder: (ctx) => [
+                      const PopupMenuItem<String>(
+                        value: 'edit',
+                        child: Text('Ubah Nama Seksi'),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Text(
+                          'Hapus Seksi',
+                          style: TextStyle(color: AppTheme.softTerracotta),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-          ],
-        ),
+              )
+            : null,
         children: [
           if (sec.description?.isNotEmpty == true)
             Padding(
@@ -1000,7 +1476,11 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   sec.description!,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppTheme.deepNavy.withValues(alpha: 0.72),
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ),
             ),
@@ -1011,16 +1491,26 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
               child: Center(
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'Belum ada anggota yang ditugaskan di seksi ini.',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    if (canManage)
-                      TextButton.icon(
-                        icon: const Icon(Icons.add, size: 14),
-                        label: const Text('Tugaskan Anggota'),
-                        onPressed: () => _showAssignmentDialog(defaultSectionId: sec.id),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                        fontSize: 12.5,
                       ),
+                    ),
+                    if (canManage) ...[
+                      const SizedBox(height: 6),
+                      TextButton.icon(
+                        icon: const Icon(Icons.add, size: 15),
+                        label: const Text('Tugaskan Anggota'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.teal,
+                        ),
+                        onPressed: () =>
+                            _showAssignmentDialog(defaultSectionId: sec.id),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1077,33 +1567,45 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
       dense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       leading: CircleAvatar(
-        radius: 14,
+        radius: 15,
         backgroundColor: a.isCoordinator
-            ? AppTheme.teal.withValues(alpha: 0.2)
-            : Colors.grey.withValues(alpha: 0.15),
+            ? AppTheme.teal.withValues(alpha: 0.16)
+            : AppTheme.deepNavy.withValues(alpha: 0.08),
         child: Icon(
-          a.isCoordinator ? Icons.star_border : Icons.person_outline,
+          a.isCoordinator ? Icons.star_rounded : Icons.person_outline_rounded,
           size: 16,
-          color: a.isCoordinator ? AppTheme.teal : Colors.grey.shade700,
+          color: a.isCoordinator ? AppTheme.teal : AppTheme.deepNavy,
         ),
       ),
       title: Text(
         a.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 13,
-          fontWeight: a.isCoordinator ? FontWeight.bold : FontWeight.w500,
+          fontSize: 13.5,
+          color: AppTheme.deepNavy,
+          fontWeight: a.isCoordinator ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
       subtitle: Text(
-        '${a.roleTitle}${a.nim?.isNotEmpty == true ? " â€¢ ${a.nim}" : ""}${a.divisionName?.isNotEmpty == true ? " â€¢ ${a.divisionName}" : ""}',
-        style: const TextStyle(fontSize: 11),
+        '${a.roleTitle}${a.nim?.isNotEmpty == true ? " • ${a.nim}" : ""}${a.divisionName?.isNotEmpty == true ? " • ${a.divisionName}" : ""}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          color: AppTheme.deepNavy.withValues(alpha: 0.70),
+        ),
       ),
       trailing: canManage
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.blueGrey),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 17,
+                    color: AppTheme.deepNavy.withValues(alpha: 0.72),
+                  ),
                   tooltip: 'Ubah Peran',
                   onPressed: () => _showAssignmentDialog(
                     defaultSectionId: sectionId,
@@ -1111,7 +1613,11 @@ class _KepanitiaanScreenState extends State<KepanitiaanScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 16, color: AppTheme.softTerracotta),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 17,
+                    color: AppTheme.softTerracotta,
+                  ),
                   tooltip: 'Hapus Panitia',
                   onPressed: () => _handleDeleteAssignment(a),
                 ),

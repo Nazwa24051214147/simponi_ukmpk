@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -374,6 +375,7 @@ class _AnggotaDashboardScreenState extends State<AnggotaDashboardScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 0),
     );
   }
 }

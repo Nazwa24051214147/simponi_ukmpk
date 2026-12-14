@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_center.dart';
@@ -21,19 +22,7 @@ String _formatBytes(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-String _fmtDate(String? d) {
-  if (d == null || d.isEmpty) return '-';
-  try {
-    final dt = DateTime.parse(d);
-    const months = [
-      '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
-    ];
-    return '${dt.day} ${months[dt.month]} ${dt.year}';
-  } catch (_) {
-    return d;
-  }
-}
+String _fmtDate(String? d) => AppDateFormatter.formatString(d);
 
 class MateriScreen extends StatefulWidget {
   final int? initialProgramId;

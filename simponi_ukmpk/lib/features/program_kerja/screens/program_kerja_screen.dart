@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/services/program_service.dart';
 import '../../akun/screens/account_form_screen.dart'; // contains kDivisions
@@ -90,6 +92,7 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
     final canAddProker = isAdmin || isPengurus;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF3F6FA),
       appBar: AppBar(
         title: const Text('Program Kerja UKMPK'),
       ),
@@ -111,75 +114,143 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
               label: const Text('Tambah Proker'),
             )
           : null,
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 2),
       body: ResponsiveCenter(
         maxWidth: 1000,
         child: Column(
           children: [
           // Filter & Search Bar
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
                   controller: _searchController,
                   textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _fetchPrograms(),
+                  style: const TextStyle(color: AppTheme.deepNavy, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Cari nama proker atau lokasi...',
-                    prefixIcon: const Icon(Icons.search),
+                    hintStyle: TextStyle(
+                      color: AppTheme.deepNavy.withValues(alpha: 0.48),
+                      fontSize: 14,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: AppTheme.deepNavy.withValues(alpha: 0.65),
+                    ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const Icon(Icons.clear_rounded),
+                            color: AppTheme.deepNavy.withValues(alpha: 0.6),
                             onPressed: () {
                               _searchController.clear();
+                              setState(() {});
                               _fetchPrograms();
                             },
                           )
                         : null,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppTheme.deepNavy.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppTheme.deepNavy.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppTheme.teal,
+                        width: 1.4,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
 
-                // Baris Filter Divisi & Status
-                Row(
-                  children: [
-                    // Dropdown Divisi
-                    Expanded(
-                      flex: 4,
-                      child: DropdownButtonFormField<int?>(
-                        initialValue: _selectedDivisionId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          prefixIcon: Icon(Icons.filter_alt_outlined, size: 18),
-                        ),
-                        items: [
-                          const DropdownMenuItem<int?>(
-                            value: null,
-                            child: Text('Semua Divisi', style: TextStyle(fontSize: 12)),
-                          ),
-                          ...kDivisions.map((div) {
-                            return DropdownMenuItem<int?>(
-                              value: div.id,
-                              child: Text(
-                                div.name,
-                                style: const TextStyle(fontSize: 12),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }),
-                        ],
-                        onChanged: (val) {
-                          setState(() => _selectedDivisionId = val);
-                          _fetchPrograms();
-                        },
+                // Filter Divisi
+                DropdownButtonFormField<int?>(
+                  initialValue: _selectedDivisionId,
+                  isExpanded: true,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.deepNavy,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.filter_alt_outlined,
+                      size: 18,
+                      color: AppTheme.teal,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: AppTheme.deepNavy.withValues(alpha: 0.10),
                       ),
                     ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: AppTheme.deepNavy.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppTheme.teal,
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text(
+                        'Semua Divisi',
+                        style: TextStyle(fontSize: 13, color: AppTheme.deepNavy),
+                      ),
+                    ),
+                    ...kDivisions.map((div) {
+                      return DropdownMenuItem<int?>(
+                        value: div.id,
+                        child: Text(
+                          div.name,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.deepNavy,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }),
                   ],
+                  onChanged: (val) {
+                    setState(() => _selectedDivisionId = val);
+                    _fetchPrograms();
+                  },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
 
                 // Horizontal Filter Chips untuk Status
                 SingleChildScrollView(
@@ -193,16 +264,27 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
                           label: Text(
                             st['label']!,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight:
-                                  isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? Colors.white : AppTheme.deepNavy,
+                              fontSize: 12,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppTheme.deepNavy,
                             ),
                           ),
                           selected: isSelected,
+                          showCheckmark: false,
                           selectedColor: AppTheme.teal,
                           backgroundColor: Colors.white,
-                          checkmarkColor: Colors.white,
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppTheme.teal
+                                : AppTheme.deepNavy.withValues(alpha: 0.14),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
                           onSelected: (_) {
                             setState(() => _selectedStatus = st['code']!);
                             _fetchPrograms();
@@ -246,167 +328,219 @@ class _ProgramKerjaScreenState extends State<ProgramKerjaScreen> {
     }
 
     return RefreshIndicator(
+      color: AppTheme.teal,
       onRefresh: _fetchPrograms,
       child: ListView.separated(
         padding: const EdgeInsets.only(
           left: 16.0,
           right: 16.0,
           top: 4.0,
-          bottom: 80.0,
+          bottom: 88.0,
         ),
         itemCount: _programs.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final p = _programs[index];
 
-          return Card(
-            elevation: 1,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppTheme.deepNavy.withValues(alpha: 0.07),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.deepNavy.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () async {
-                final updated = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) => ProgramKerjaDetailScreen(
-                      programId: p.id,
-                      initialName: p.name,
-                    ),
-                  ),
-                );
-                if (updated == true && mounted) {
-                  _fetchPrograms();
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(14.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.teal.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            p.divisionName.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.teal,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.statusColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: p.statusColor, width: 0.6),
-                          ),
-                          child: Text(
-                            p.statusLabel,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: p.statusColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      p.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.deepNavy,
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () async {
+                  await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => ProgramKerjaDetailScreen(
+                        programId: p.id,
+                        initialName: p.name,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
+                  );
+                  if (mounted) {
+                    _fetchPrograms();
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.teal.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                p.divisionName.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.teal,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                              border:
+                                  Border.all(color: p.statusColor, width: 0.7),
+                            ),
+                            child: Text(
+                              p.statusLabel,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        p.name,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
                           color: AppTheme.deepNavy,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          p.startDate != null
-                              ? '${p.startDate} s/d ${p.endDate ?? "Selesai"}'
-                              : 'Jadwal belum ditentukan',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.deepNavy,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (p.location?.isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
+                      ),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
                           const Icon(
-                            Icons.location_on_outlined,
-                            size: 13,
-                            color: AppTheme.deepNavy,
+                            Icons.calendar_today_outlined,
+                            size: 14,
+                            color: AppTheme.teal,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              p.location!,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.deepNavy,
+                              p.startDate != null
+                                  ? AppDateFormatter.formatRange(
+                                      p.startDate,
+                                      p.endDate,
+                                    )
+                                  : 'Jadwal belum ditentukan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color:
+                                    AppTheme.deepNavy.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (p.location?.isNotEmpty == true) ...[
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: AppTheme.teal,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                p.location!,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color:
+                                      AppTheme.deepNavy.withValues(alpha: 0.85),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const Divider(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'PIC: ${p.picName != null ? (p.picNim != null && p.picNim!.isNotEmpty ? "${p.picName} (${p.picNim})" : p.picName!) : "Belum ditentukan"}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontStyle: FontStyle.italic,
+                                color:
+                                    AppTheme.deepNavy.withValues(alpha: 0.78),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.teal.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.badge_outlined,
+                                  size: 12,
+                                  color: AppTheme.teal,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${p.committeeCount} Panitia',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.teal,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'PIC: ${p.picName != null ? (p.picNim != null && p.picNim!.isNotEmpty ? "${p.picName} (${p.picNim})" : p.picName!) : "Belum ditentukan"}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontStyle: FontStyle.italic,
-                              color: AppTheme.deepNavy,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${p.membersCount} Peserta',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.deepNavy,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

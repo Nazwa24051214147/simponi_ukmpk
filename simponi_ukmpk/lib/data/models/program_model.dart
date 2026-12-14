@@ -143,6 +143,7 @@ class ProgramModel {
   final String? location;
   final String status;
   final int membersCount;
+  final int committeeCount;
   final int schedulesCount;
   final List<ProgramParticipantModel> participants;
 
@@ -164,6 +165,7 @@ class ProgramModel {
     this.location,
     this.status = 'Planned',
     this.membersCount = 0,
+    this.committeeCount = 0,
     this.schedulesCount = 0,
     this.participants = const [],
   });
@@ -240,6 +242,9 @@ class ProgramModel {
           ? json['members_count'] as int
           : (int.tryParse(json['members_count']?.toString() ?? '') ??
               participantsList.where((p) => p.isActive).length),
+      committeeCount: json['committee_count'] is int
+          ? json['committee_count'] as int
+          : int.tryParse(json['committee_count']?.toString() ?? '0') ?? 0,
       schedulesCount: int.tryParse(
             json['schedules_count']?.toString() ?? '0',
           ) ??

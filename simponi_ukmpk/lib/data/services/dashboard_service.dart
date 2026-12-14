@@ -150,29 +150,54 @@ class DashboardService {
               ? data['total'] as int
               : int.tryParse(data['total']?.toString() ?? '') ?? 0;
 
-          final list = data['data'] as List<dynamic>? ?? [];
-          for (final item in list) {
-            if (item is Map<String, dynamic>) {
-              final isActive =
-                  item['is_active'] == true || item['is_active'] == 1;
-              if (isActive) {
-                activeAccounts++;
-              } else {
-                inactiveAccounts++;
-              }
+          final lastPage = data['last_page'] is int
+              ? data['last_page'] as int
+              : int.tryParse(data['last_page']?.toString() ?? '') ?? 1;
 
-              if (recentAccounts.length < 5) {
-                final roles = item['roles'] as List<dynamic>?;
-                recentAccounts.add({
-                  'id': item['id'],
-                  'name': item['name'] ?? '',
-                  'email': item['email'] ?? '',
-                  'is_active': isActive,
-                  'role': roles
-                          ?.map((r) => r is Map ? r['name'] : r.toString())
-                          .firstOrNull ??
-                      'anggota',
-                });
+          void processPageItems(List<dynamic> list) {
+            for (final item in list) {
+              if (item is Map<String, dynamic>) {
+                final isActive =
+                    item['is_active'] == true || item['is_active'] == 1;
+                if (isActive) {
+                  activeAccounts++;
+                } else {
+                  inactiveAccounts++;
+                }
+
+                if (recentAccounts.length < 5) {
+                  final roles = item['roles'] as List<dynamic>?;
+                  recentAccounts.add({
+                    'id': item['id'],
+                    'name': item['name'] ?? '',
+                    'email': item['email'] ?? '',
+                    'is_active': isActive,
+                    'profile_photo': item['profile_photo'],
+                    'role': roles
+                            ?.map((r) => r is Map ? r['name'] : r.toString())
+                            .firstOrNull ??
+                        'anggota',
+                  });
+                }
+              }
+            }
+          }
+
+          processPageItems(data['data'] as List<dynamic>? ?? []);
+
+          for (int p = 2; p <= lastPage; p++) {
+            final pageRes = await http.get(
+              Uri.parse(
+                '${ApiConstants.baseUrl}${ApiConstants.adminAccounts}?per_page=100&page=$p',
+              ),
+              headers: headers,
+            );
+            if (pageRes.statusCode == 200) {
+              final dynamic pBody = jsonDecode(pageRes.body);
+              if (pBody is Map<String, dynamic> &&
+                  pBody['data'] is Map<String, dynamic>) {
+                final pData = pBody['data'] as Map<String, dynamic>;
+                processPageItems(pData['data'] as List<dynamic>? ?? []);
               }
             }
           }

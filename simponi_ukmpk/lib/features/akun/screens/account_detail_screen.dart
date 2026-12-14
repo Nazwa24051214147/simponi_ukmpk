@@ -31,6 +31,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   bool _isTogglingStatus = false;
+  bool _hasChanges = false;
 
   @override
   void initState() {
@@ -103,6 +104,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
           backgroundColor: AppTheme.teal,
         ),
       );
+      _hasChanges = true;
       _fetchDetail();
     } catch (e) {
       if (!mounted) return;
@@ -165,7 +167,14 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         ['anggota'];
     final roleString = roles.join(', ').toUpperCase();
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          Navigator.of(context).pop(_hasChanges);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Detail Akun Anggota'),
         actions: [
@@ -180,6 +189,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                   ),
                 );
                 if (updated == true && mounted) {
+                  _hasChanges = true;
                   _fetchDetail();
                 }
               },
@@ -355,6 +365,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                           ),
                         );
                         if (updated == true && mounted) {
+                          _hasChanges = true;
                           _fetchDetail();
                         }
                       },
@@ -400,35 +411,45 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Flexible(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 13, color: AppTheme.deepNavy),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.deepNavy,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labelWidth = (constraints.maxWidth * 0.42).clamp(120.0, 210.0);
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: labelWidth,
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.deepNavy,
+                  ),
+                ),
               ),
-            ),
-          ),
-        ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.left,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.deepNavy,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

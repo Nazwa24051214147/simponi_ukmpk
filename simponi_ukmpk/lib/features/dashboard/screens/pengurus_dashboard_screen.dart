@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../widgets/dashboard_header.dart';
 import '../widgets/quick_menu_grid.dart';
@@ -237,6 +238,7 @@ class PengurusDashboardScreen extends StatelessWidget {
           ),
         ),
       ),
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 0),
     );
   }
 }

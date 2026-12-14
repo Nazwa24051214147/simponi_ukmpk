@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive_center.dart';
+import '../../../core/widgets/simponi_bottom_nav.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../data/services/profile_photo_service.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -384,6 +385,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const SimponiBottomNav(currentIndex: 3),
     );
   }
 
@@ -622,32 +624,43 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   horizontal: 14,
                   vertical: 13,
                 ),
-                child: Row(
-                  children: [
-                    _buildIconBox(item.icon, item.color),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        style: const TextStyle(
-                          color: AppTheme.deepNavy,
-                          fontSize: 13,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final availableWidth =
+                        (constraints.maxWidth - 40 - 13 - 10).clamp(160.0, 700.0);
+                    final labelWidth =
+                        (availableWidth * 0.38).clamp(100.0, 180.0);
+
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _buildIconBox(item.icon, item.color),
+                        const SizedBox(width: 13),
+                        SizedBox(
+                          width: labelWidth,
+                          child: Text(
+                            item.label,
+                            style: const TextStyle(
+                              color: AppTheme.deepNavy,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        item.value,
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          color: AppTheme.deepNavy,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item.value,
+                            textAlign: TextAlign.left,
+                            style: const TextStyle(
+                              color: AppTheme.deepNavy,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
               if (index != items.length - 1)

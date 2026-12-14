@@ -2,26 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_center.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../data/services/attendance_service.dart';
 
-String _fmtDate(String? d) {
-  if (d == null || d.isEmpty) return '-';
-  try {
-    final dt = DateTime.parse(d);
-    const days = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    const months = [
-      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    return '${days[dt.weekday]}, ${dt.day} ${months[dt.month]} ${dt.year}';
-  } catch (_) {
-    return d;
-  }
-}
+String _fmtDate(String? d) => AppDateFormatter.formatString(d);
 
 class RekapPresensiScreen extends StatefulWidget {
   final int programId;
