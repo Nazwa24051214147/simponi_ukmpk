@@ -312,7 +312,7 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          '${item.nim} â€¢ ${item.userEmail}',
+                          '${item.nim} • ${item.userEmail}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: Container(
@@ -393,7 +393,7 @@ class _DivisiDetailScreenState extends State<DivisiDetailScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          'NIM: ${item.nim} â€¢ Angkatan ${item.generation}',
+                          'NIM: ${item.nim} • Angkatan ${item.generation}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: Text(

@@ -1,4 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -65,6 +67,391 @@ class _AccountListScreenState extends State<AccountListScreen> {
     }
   }
 
+  Future<void> _showImportCsvDialog() async {
+    PlatformFile? pickedFile;
+    bool isUploading = false;
+    bool isDownloadingTemplate = false;
+    String? errorMsg;
+    Map<String, dynamic>? importResult;
+
+    const csvTemplate =
+        'name,email,nim,role,division,position,generation,phone,status,is_active,password';
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final importedList =
+                (importResult?['imported'] as List<dynamic>?) ?? [];
+            final errorList =
+                (importResult?['errors'] as List<dynamic>?) ?? [];
+            final importedCount = importResult?['imported_count'] ?? 0;
+            final skippedCount = importResult?['skipped_count'] ?? 0;
+
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.upload_file_outlined, color: AppTheme.teal),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Import Akun Anggota (CSV)',
+                      style: TextStyle(fontSize: 17),
+                    ),
+                  ),
+                ],
+              ),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F8FF),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppTheme.teal.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Format Kolom CSV:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.deepNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const SelectableText(
+                              csvTemplate,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                                color: AppTheme.deepNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Wajib: name, email, nim, role (admin/pengurus/anggota), '
+                              'division (nama/ID divisi), position, generation.\n'
+                              'Opsional: phone, status (Active/Inactive), is_active (1/0), password.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.deepNavy,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                TextButton.icon(
+                                  icon: isDownloadingTemplate
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.download_outlined,
+                                          size: 15,
+                                        ),
+                                  label: Text(
+                                    isDownloadingTemplate
+                                        ? 'Mengunduh...'
+                                        : 'Unduh Template CSV',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.teal,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: isDownloadingTemplate || isUploading
+                                      ? null
+                                      : () async {
+                                          setDialogState(() {
+                                            isDownloadingTemplate = true;
+                                            errorMsg = null;
+                                          });
+                                          try {
+                                            final bytes = await _accountService
+                                                .downloadCsvTemplate();
+                                            final savedPath =
+                                                await FilePicker.saveFile(
+                                              dialogTitle:
+                                                  'Simpan Template CSV Anggota',
+                                              fileName:
+                                                  'template_import_anggota_ukmpk.csv',
+                                              type: FileType.custom,
+                                              allowedExtensions: ['csv'],
+                                              bytes: Uint8List.fromList(bytes),
+                                            );
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  savedPath != null &&
+                                                          savedPath.isNotEmpty
+                                                      ? 'Template CSV disimpan ke $savedPath'
+                                                      : 'Template CSV berhasil diunduh.',
+                                                ),
+                                                backgroundColor: AppTheme.teal,
+                                              ),
+                                            );
+                                          } catch (e) {
+                                            setDialogState(() {
+                                              errorMsg = e
+                                                  .toString()
+                                                  .replaceFirst(
+                                                    'Exception: ',
+                                                    '',
+                                                  );
+                                            });
+                                          } finally {
+                                            setDialogState(() {
+                                              isDownloadingTemplate = false;
+                                            });
+                                          }
+                                        },
+                                ),
+                                TextButton.icon(
+                                  icon: const Icon(Icons.copy, size: 14),
+                                  label: const Text(
+                                    'Salin Header CSV',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      const ClipboardData(text: csvTemplate),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Header CSV disalin ke clipboard.',
+                                        ),
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.attach_file),
+                        label: Text(
+                          pickedFile != null
+                              ? pickedFile!.name
+                              : 'Pilih Berkas CSV (.csv)',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onPressed: isUploading
+                            ? null
+                            : () async {
+                                final result = await FilePicker.pickFiles(
+                                  type: FileType.custom,
+                                  allowedExtensions: ['csv', 'txt'],
+                                  withData: true,
+                                );
+                                if (result != null && result.files.isNotEmpty) {
+                                  setDialogState(() {
+                                    pickedFile = result.files.first;
+                                    errorMsg = null;
+                                    importResult = null;
+                                  });
+                                }
+                              },
+                      ),
+                      if (errorMsg != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          errorMsg!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      if (importResult != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hasil Import: $importedCount berhasil, $skippedCount dilewati',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Colors.green.shade900,
+                                ),
+                              ),
+                              if (importedList.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Akun baru & password sementara:',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.deepNavy,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                ...importedList.take(15).map((item) {
+                                  final m = item as Map<String, dynamic>;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: SelectableText(
+                                      '• ${m['name']} (${m['role']}) | ${m['email']} | Pass: ${m['temporary_password']}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppTheme.deepNavy,
+                                      ),
+                                    ),
+                                  );
+                                }),
+                                if (importedList.length > 15)
+                                  Text(
+                                    '... dan ${importedList.length - 15} akun lainnya.',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                              ],
+                              if (errorList.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Baris dilewati / duplikat:',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red.shade800,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                ...errorList.take(15).map((err) {
+                                  final e = err as Map<String, dynamic>;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: Text(
+                                      '• Baris ${e['row']}: ${e['message']}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.red.shade800,
+                                      ),
+                                    ),
+                                  );
+                                }),
+                                if (errorList.length > 15)
+                                  Text(
+                                    '... dan ${errorList.length - 15} baris error lainnya.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.red.shade800,
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isUploading
+                      ? null
+                      : () => Navigator.of(dialogCtx).pop(),
+                  child: Text(importResult != null ? 'Tutup' : 'Batal'),
+                ),
+                if (importResult == null)
+                  ElevatedButton.icon(
+                    icon: isUploading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.cloud_upload_outlined, size: 18),
+                    label: Text(isUploading ? 'Mengimpor...' : 'Import CSV'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.teal,
+                    ),
+                    onPressed: isUploading
+                        ? null
+                        : () async {
+                            if (pickedFile == null) {
+                              setDialogState(() {
+                                errorMsg = 'Pilih berkas CSV terlebih dahulu.';
+                              });
+                              return;
+                            }
+                            setDialogState(() {
+                              isUploading = true;
+                              errorMsg = null;
+                            });
+                            try {
+                              final data =
+                                  await _accountService.importAccountsCsv(
+                                filePath: pickedFile!.path,
+                                fileBytes: pickedFile!.bytes,
+                                fileName: pickedFile!.name,
+                              );
+                              setDialogState(() {
+                                isUploading = false;
+                                importResult = data;
+                              });
+                              if ((data['imported_count'] as int? ?? 0) > 0 &&
+                                  mounted) {
+                                _fetchAccounts(_searchController.text);
+                              }
+                            } catch (e) {
+                              setDialogState(() {
+                                isUploading = false;
+                                errorMsg = e
+                                    .toString()
+                                    .replaceFirst('Exception: ', '');
+                              });
+                            }
+                          },
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -73,6 +460,14 @@ class _AccountListScreenState extends State<AccountListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(isAdmin ? 'Kelola Akun Anggota' : 'Direktori Anggota UKMPK'),
+        actions: [
+          if (isAdmin)
+            IconButton(
+              icon: const Icon(Icons.upload_file_outlined),
+              tooltip: 'Import CSV Anggota',
+              onPressed: _showImportCsvDialog,
+            ),
+        ],
       ),
       floatingActionButton: isAdmin
           ? FloatingActionButton.extended(

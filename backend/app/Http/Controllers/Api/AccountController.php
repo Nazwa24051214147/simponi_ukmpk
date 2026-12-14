@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAccountRequest;
 use App\Http\Requests\UpdateAccountRequest;
+use App\Models\Division;
 use App\Models\Member;
 use App\Models\Role;
 use App\Models\User;
@@ -219,5 +220,373 @@ class AccountController extends Controller
                 'is_active' => $account->is_active,
             ],
         ]);
+    }
+
+    // ----------------------------------------------------------------
+    // GET /api/admin/accounts/import-template
+    // Mengunduh file template CSV import anggota UKMPK
+    // ----------------------------------------------------------------
+    public function downloadCsvTemplate()
+    {
+        $headers = [
+            'name',
+            'email',
+            'nim',
+            'role',
+            'division',
+            'position',
+            'generation',
+            'phone',
+            'status',
+            'is_active',
+            'password',
+        ];
+
+        $sampleRows = [
+            [
+                'Contoh Admin',
+                'admin.baru@mhs.unesa.ac.id',
+                '24051214001',
+                'admin',
+                'BPH',
+                'Wakil Ketua Umum',
+                '2024',
+                '081234567890',
+                'Active',
+                '1',
+                '',
+            ],
+            [
+                'Contoh Pengurus',
+                'pengurus.baru@mhs.unesa.ac.id',
+                '24051214002',
+                'pengurus',
+                'Pendidikan',
+                'Kepala Divisi',
+                '2024',
+                '081234567891',
+                'Active',
+                '1',
+                '',
+            ],
+            [
+                'Contoh Anggota',
+                'anggota.baru@mhs.unesa.ac.id',
+                '25051214003',
+                'anggota',
+                'Kesehatan',
+                'Staf Divisi',
+                '2025',
+                '081234567892',
+                'Active',
+                '1',
+                '',
+            ],
+        ];
+
+        $handle = fopen('php://temp', 'r+');
+        // Tambahkan UTF-8 BOM agar kolom terbaca rapi saat dibuka di Microsoft Excel
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, $headers);
+        foreach ($sampleRows as $row) {
+            fputcsv($handle, $row);
+        }
+        rewind($handle);
+        $csvContent = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($csvContent, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_import_anggota_ukmpk.csv"',
+        ]);
+    }
+
+    // ----------------------------------------------------------------
+    // POST /api/admin/accounts/import-csv
+    // Import massal akun anggota UKMPK dari file CSV
+    // ----------------------------------------------------------------
+    public function importCsv(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ], [
+            'file.required' => 'Berkas CSV wajib dipilih.',
+            'file.file'     => 'Berkas unggahan tidak valid.',
+            'file.mimes'    => 'Format berkas harus berupa CSV (.csv atau .txt).',
+            'file.max'      => 'Ukuran berkas CSV maksimal 5 MB.',
+        ]);
+
+        $file = $request->file('file');
+        $rawContent = file_get_contents($file->getRealPath());
+
+        if ($rawContent === false || trim($rawContent) === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas CSV kosong atau tidak dapat dibaca.',
+            ], 422);
+        }
+
+        // Hapus UTF-8 BOM jika ada (umum pada ekspor Excel)
+        $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent) ?? $rawContent;
+        $lines = preg_split('/\r\n|\r|\n/', $rawContent);
+        if (!$lines || count($lines) < 2) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas CSV harus memiliki baris header dan minimal satu baris data.',
+            ], 422);
+        }
+
+        // Deteksi delimiter koma (,) atau titik koma (;)
+        $firstLine = $lines[0];
+        $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $rawContent);
+        rewind($handle);
+
+        $rawHeaders = fgetcsv($handle, 0, $delimiter);
+        if (!$rawHeaders || empty($rawHeaders)) {
+            fclose($handle);
+            return response()->json([
+                'success' => false,
+                'message' => 'Header CSV tidak ditemukan.',
+            ], 422);
+        }
+
+        $headers = array_map(
+            fn($h) => strtolower(trim((string) $h)),
+            $rawHeaders
+        );
+
+        $requiredCols = ['name', 'email', 'nim', 'role', 'position', 'generation'];
+        $missingCols = array_values(array_diff($requiredCols, $headers));
+
+        $hasDivisionCol = in_array('division', $headers, true)
+            || in_array('division_id', $headers, true)
+            || in_array('divisi', $headers, true);
+        if (!$hasDivisionCol) {
+            $missingCols[] = 'division (atau division_id)';
+        }
+
+        if (!empty($missingCols)) {
+            fclose($handle);
+            return response()->json([
+                'success' => false,
+                'message' => 'Kolom wajib CSV belum lengkap: ' . implode(', ', $missingCols) . '.',
+            ], 422);
+        }
+
+        $rolesByName = Role::all()->keyBy(fn($r) => strtolower(trim($r->name)));
+        $divisions = Division::all();
+        $divisionsById = $divisions->keyBy('id');
+        $divisionsByName = $divisions->keyBy(fn($d) => strtolower(trim($d->name)));
+
+        $existingEmails = User::pluck('email')
+            ->mapWithKeys(fn($e) => [strtolower(trim((string) $e)) => true])
+            ->all();
+        $existingNims = Member::pluck('nim')
+            ->mapWithKeys(fn($n) => [strtolower(trim((string) $n)) => true])
+            ->all();
+
+        $imported = [];
+        $errors = [];
+        $rowNumber = 1; // baris 1 = header
+        $dataRowCount = 0;
+
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+            $rowNumber++;
+
+            // Lewati baris kosong sepenuhnya
+            $nonEmpty = array_filter($row, fn($v) => trim((string) $v) !== '');
+            if (empty($nonEmpty)) {
+                continue;
+            }
+
+            $dataRowCount++;
+            $assoc = [];
+            foreach ($headers as $idx => $colName) {
+                if ($colName === '') {
+                    continue;
+                }
+                $assoc[$colName] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
+            }
+
+            $name = $assoc['name'] ?? '';
+            $email = $assoc['email'] ?? '';
+            $nim = $assoc['nim'] ?? '';
+            $roleName = strtolower($assoc['role'] ?? '');
+            $position = $assoc['position'] ?? '';
+            $generation = $assoc['generation'] ?? '';
+            $phone = ($assoc['phone'] ?? '') !== '' ? $assoc['phone'] : null;
+            $rawDivision = $assoc['division'] ?? ($assoc['division_id'] ?? ($assoc['divisi'] ?? ''));
+            $rawStatus = $assoc['status'] ?? '';
+            $rawIsActive = $assoc['is_active'] ?? '';
+            $rawPassword = $assoc['password'] ?? '';
+
+            $rowErrors = [];
+
+            if ($name === '' || mb_strlen($name) > 255) {
+                $rowErrors[] = 'Nama wajib diisi (maks 255 karakter).';
+            }
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 255) {
+                $rowErrors[] = 'Format email tidak valid.';
+            } elseif (isset($existingEmails[strtolower($email)])) {
+                $rowErrors[] = "Email '{$email}' sudah terdaftar atau duplikat di CSV.";
+            }
+
+            if ($nim === '' || mb_strlen($nim) > 20) {
+                $rowErrors[] = 'NIM wajib diisi (maks 20 karakter).';
+            } elseif (isset($existingNims[strtolower($nim)])) {
+                $rowErrors[] = "NIM '{$nim}' sudah terdaftar atau duplikat di CSV.";
+            }
+
+            if (!in_array($roleName, ['admin', 'pengurus', 'anggota'], true) || !isset($rolesByName[$roleName])) {
+                $rowErrors[] = "Role '{$roleName}' tidak valid (harus admin, pengurus, atau anggota).";
+            }
+
+            $division = null;
+            if ($rawDivision === '') {
+                $rowErrors[] = 'Divisi wajib diisi.';
+            } elseif (ctype_digit($rawDivision) && isset($divisionsById[(int) $rawDivision])) {
+                $division = $divisionsById[(int) $rawDivision];
+            } elseif (isset($divisionsByName[strtolower($rawDivision)])) {
+                $division = $divisionsByName[strtolower($rawDivision)];
+            } else {
+                $rowErrors[] = "Divisi '{$rawDivision}' tidak ditemukan di database.";
+            }
+
+            if ($position === '' || mb_strlen($position) > 50) {
+                $rowErrors[] = 'Jabatan wajib diisi (maks 50 karakter).';
+            }
+            if ($generation === '' || mb_strlen($generation) > 20) {
+                $rowErrors[] = 'Angkatan wajib diisi (maks 20 karakter).';
+            }
+            if ($phone !== null && mb_strlen($phone) > 20) {
+                $rowErrors[] = 'Nomor telepon maksimal 20 karakter.';
+            }
+
+            $status = 'Active';
+            if ($rawStatus !== '') {
+                $normStatus = strtolower($rawStatus);
+                if ($normStatus === 'active' || $normStatus === 'aktif') {
+                    $status = 'Active';
+                } elseif ($normStatus === 'inactive' || $normStatus === 'nonaktif') {
+                    $status = 'Inactive';
+                } else {
+                    $rowErrors[] = "Status '{$rawStatus}' tidak valid (gunakan Active/Inactive).";
+                }
+            }
+
+            $isActive = true;
+            if ($rawIsActive !== '') {
+                $normActive = strtolower($rawIsActive);
+                if (in_array($normActive, ['1', 'true', 'yes', 'ya', 'aktif', 'active'], true)) {
+                    $isActive = true;
+                } elseif (in_array($normActive, ['0', 'false', 'no', 'tidak', 'nonaktif', 'inactive'], true)) {
+                    $isActive = false;
+                } else {
+                    $rowErrors[] = "Nilai is_active '{$rawIsActive}' tidak valid.";
+                }
+            }
+
+            if ($rawPassword !== '' && mb_strlen($rawPassword) < 8) {
+                $rowErrors[] = 'Password opsional minimal 8 karakter jika diisi.';
+            }
+
+            if (!empty($rowErrors)) {
+                $errors[] = [
+                    'row'     => $rowNumber,
+                    'name'    => $name,
+                    'email'   => $email,
+                    'nim'     => $nim,
+                    'message' => implode(' ', $rowErrors),
+                ];
+                continue;
+            }
+
+            $passwordToUse = $rawPassword !== '' ? $rawPassword : Str::random(10);
+            $role = $rolesByName[$roleName];
+
+            try {
+                DB::transaction(function () use (
+                    $name,
+                    $email,
+                    $passwordToUse,
+                    $isActive,
+                    $nim,
+                    $phone,
+                    $division,
+                    $position,
+                    $generation,
+                    $status,
+                    $role
+                ) {
+                    $user = User::create([
+                        'name'                 => $name,
+                        'email'                => $email,
+                        'password'             => $passwordToUse, // di-hash otomatis oleh cast 'hashed'
+                        'is_active'            => $isActive,
+                        'must_change_password' => true,
+                    ]);
+
+                    Member::create([
+                        'user_id'     => $user->id,
+                        'nim'         => $nim,
+                        'phone'       => $phone,
+                        'division_id' => $division->id,
+                        'position'    => $position,
+                        'generation'  => $generation,
+                        'status'      => $status,
+                    ]);
+
+                    $user->roles()->sync([$role->id]);
+                });
+
+                // Tandai email & NIM sebagai sudah dipakai agar baris berikutnya tidak duplikat
+                $existingEmails[strtolower($email)] = true;
+                $existingNims[strtolower($nim)] = true;
+
+                $imported[] = [
+                    'row'                => $rowNumber,
+                    'name'               => $name,
+                    'email'              => $email,
+                    'nim'                => $nim,
+                    'role'               => $role->name,
+                    'division'           => $division->name,
+                    'temporary_password' => $passwordToUse,
+                ];
+            } catch (\Throwable $e) {
+                $errors[] = [
+                    'row'     => $rowNumber,
+                    'name'    => $name,
+                    'email'   => $email,
+                    'nim'     => $nim,
+                    'message' => 'Gagal menyimpan baris ke database: ' . $e->getMessage(),
+                ];
+            }
+        }
+
+        fclose($handle);
+
+        if ($dataRowCount === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas CSV tidak berisi baris data.',
+            ], 422);
+        }
+
+        $importedCount = count($imported);
+        $skippedCount = count($errors);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Import selesai: {$importedCount} akun berhasil diimpor, {$skippedCount} baris dilewati.",
+            'data'    => [
+                'imported_count' => $importedCount,
+                'skipped_count'  => $skippedCount,
+                'imported'       => $imported,
+                'errors'         => $errors,
+            ],
+        ], 200);
     }
 }

@@ -25,6 +25,9 @@ class ApiConstants {
   // --- Akun / Anggota ---
   static const String accounts = '/api/accounts';
   static const String adminAccounts = '/api/admin/accounts';
+  static const String adminAccountsImportTemplate =
+      '/api/admin/accounts/import-template';
+  static const String adminAccountsImportCsv = '/api/admin/accounts/import-csv';
   static String adminAccountDetail(dynamic id) => '/api/admin/accounts/$id';
   static String adminAccountToggleStatus(dynamic id) =>
       '/api/admin/accounts/$id/toggle-status';

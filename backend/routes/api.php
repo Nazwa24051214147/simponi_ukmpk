@@ -115,6 +115,8 @@ Route::middleware([
 
                 // Pengelolaan Akun
                 Route::get('/accounts', [AccountController::class, 'index']);
+                Route::get('/accounts/import-template', [AccountController::class, 'downloadCsvTemplate']);
+                Route::post('/accounts/import-csv', [AccountController::class, 'importCsv']);
                 Route::get('/accounts/{account}', [AccountController::class, 'show']);
                 Route::post('/accounts', [AccountController::class, 'store']);
                 Route::put('/accounts/{account}', [AccountController::class, 'update']);

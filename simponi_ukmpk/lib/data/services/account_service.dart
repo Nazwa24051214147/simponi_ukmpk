@@ -160,6 +160,74 @@ class AccountService {
     throw Exception(_parseErrorMessage(body, 'Gagal mengubah status akun.'));
   }
 
+  Future<List<int>> downloadCsvTemplate() async {
+    final token = await _storageService.getToken();
+    if (token == null) {
+      throw Exception('Sesi tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await http.get(
+      Uri.parse(
+        '${ApiConstants.baseUrl}${ApiConstants.adminAccountsImportTemplate}',
+      ),
+      headers: {
+        'Accept': 'text/csv, application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+      return response.bodyBytes;
+    }
+
+    try {
+      final dynamic body = jsonDecode(response.body);
+      throw Exception(_parseErrorMessage(body, 'Gagal mengunduh template CSV.'));
+    } catch (_) {
+      throw Exception('Gagal mengunduh template CSV.');
+    }
+  }
+
+  Future<Map<String, dynamic>> importAccountsCsv({
+    String? filePath,
+    List<int>? fileBytes,
+    required String fileName,
+  }) async {
+    final token = await _storageService.getToken();
+    if (token == null) {
+      throw Exception('Sesi tidak ditemukan. Silakan login kembali.');
+    }
+
+    final uri = Uri.parse(
+      '${ApiConstants.baseUrl}${ApiConstants.adminAccountsImportCsv}',
+    );
+    final request = http.MultipartRequest('POST', uri);
+    request.headers.addAll({
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $token',
+    });
+
+    if (fileBytes != null && fileBytes.isNotEmpty) {
+      request.files.add(
+        http.MultipartFile.fromBytes('file', fileBytes, filename: fileName),
+      );
+    } else if (filePath != null && filePath.isNotEmpty) {
+      request.files.add(await http.MultipartFile.fromPath('file', filePath));
+    } else {
+      throw Exception('Berkas CSV wajib dipilih.');
+    }
+
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+    final dynamic body = jsonDecode(response.body);
+
+    if (response.statusCode == 200 && body is Map<String, dynamic>) {
+      return body['data'] as Map<String, dynamic>;
+    }
+
+    throw Exception(_parseErrorMessage(body, 'Gagal mengimpor data CSV.'));
+  }
+
   String _parseErrorMessage(dynamic body, String defaultMessage) {
     if (body is Map<String, dynamic>) {
       if (body['message'] != null) {
